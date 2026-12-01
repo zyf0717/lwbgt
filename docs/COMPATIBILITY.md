@@ -22,6 +22,24 @@ Non-finite weather inputs have separate API consistency tests; their outputs
 can differ from the original. See [DEVIATIONS.md](DEVIATIONS.md). The original
 1950–2049 year guard and original date arithmetic are retained.
 
+### WebAssembly and JavaScript
+
+With Emscripten 4.0.20 targeting wasm32, the retained and optimized C
+probes agree on all defined finite outputs and statuses in the reference
+corpus, with the documented correction for the original's unwritten
+2 m wind output. On the sampled Linux x86-64 GCC 15.2.0 build, the optimized
+native and WASM probes matched bit for bit across the finite corpus and
+both `esat` phases. All 996 branch diagnostics and 15 float32 WBGT
+threshold probes agreed. The JS API reproduced the raw WASM outputs
+at float32 precision, including the flagged psychrometric skip and
+per-row failure outputs.
+
+The proposed release gate for finite output differences is a maximum absolute
+error of 1e-4 °C, 1e-4 m/s or 1e-4 hPa, with matching status and sentinel
+classification. The measured maximum was zero on this build.
+[JS validation](../js/VALIDATION.md) records the checks, tested platforms and
+reproduction commands.
+
 ## Performance
 
 Throughput comparisons use the same 35,976-row corpus at 1× and 10×:

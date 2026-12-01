@@ -46,11 +46,11 @@ def exact(reference: str, candidate: str, cases: str | None = None) -> None:
     }, sort_keys=True))
 
 
-def compatibility(reference: str, candidate: str, cases: str) -> None:
-    with Path(cases).open(encoding="ascii", newline="") as stream:
+def compatibility(reference: bytes, candidate: bytes, cases: Path) -> dict:
+    with cases.open(encoding="ascii", newline="") as stream:
         records = list(csv.DictReader(stream))
-    expected = run([reference, cases]).decode("ascii").splitlines()
-    actual = run([candidate, cases]).decode("ascii").splitlines()
+    expected = reference.decode("ascii").splitlines()
+    actual = candidate.decode("ascii").splitlines()
     if len(expected) != len(records) + 1 or len(actual) != len(expected):
         raise SystemExit("compatibility output lengths differ")
     if expected[0] != actual[0]:
@@ -88,14 +88,14 @@ def compatibility(reference: str, candidate: str, cases: str) -> None:
     for name in ("seeded-nominal", "seeded-stress", "thermophysical-extreme"):
         if name in cohorts and cohorts[name]["success"] == 0:
             raise SystemExit(f"oracle cohort {name} has no successful solves")
-    print(json.dumps({
+    return {
         "cases": len(records),
         "corrected_2m_wind_cases": corrected,
         "cohorts": cohorts,
         "reference_sha256": hashlib.sha256(("\n".join(expected) + "\n").encode("ascii")).hexdigest(),
         "candidate_sha256": hashlib.sha256(("\n".join(actual) + "\n").encode("ascii")).hexdigest(),
         "status": "bit-identical except corrected scalar 2 m wind",
-    }, sort_keys=True))
+    }
 
 
 def main() -> None:
@@ -103,7 +103,9 @@ def main() -> None:
         exact(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) == 5 else None)
         return
     if len(sys.argv) == 5 and sys.argv[1] == "compat":
-        compatibility(sys.argv[2], sys.argv[3], sys.argv[4])
+        reference, candidate, cases = sys.argv[2:]
+        report = compatibility(run([reference, cases]), run([candidate, cases]), Path(cases))
+        print(json.dumps(report, sort_keys=True))
         return
     raise SystemExit(
         "usage: compare.py exact REF CANDIDATE [CASES] | "

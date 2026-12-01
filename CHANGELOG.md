@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add an ESM JavaScript and TypeScript binding with embedded WebAssembly for
+  Node, browsers and module workers. The npm package uses the existing C
+  kernel and v1 ABI for scalar and batch calculations and `esat`.
+- Validate the npm tarball against the original and optimized C probes, and
+  test installation, browser bundles and module workers in clean consumers.
+
 ## v1.2.1 — 2026-10-11
 
 - Treat a failed requested psychrometric solve as an R row failure, with status
