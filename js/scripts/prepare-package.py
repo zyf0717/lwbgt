@@ -32,9 +32,15 @@ def copy_licenses() -> None:
     library = sdk / "system/lib"
     musl = library / "libc/musl"
     licenses = PACKAGE / "LICENSES"
-    licenses.mkdir(exist_ok=True)
+    # Recreate the generated inventory so a previous SDK build cannot add stale notices.
+    if licenses.exists():
+        shutil.rmtree(licenses)
+    licenses.mkdir()
     for name in ("LICENSE", "NOTICE", "CITATION.cff"):
         shutil.copyfile(ROOT / name, PACKAGE / name)
+    with (PACKAGE / "NOTICE").open("a", encoding="utf-8") as notice:
+        notice.write("\nEmscripten emmalloc: Copyright 2018 The Emscripten Authors.  All rights reserved.\n"
+                     "See LICENSES/Emscripten.txt.\n")
     for source, name in (
         (ROOT / "src/LicenseRef-UChicago-Argonne-WBGT-1.1.txt", "LicenseRef-UChicago-Argonne-WBGT-1.1.txt"),
         (sdk / "LICENSE", "Emscripten.txt"),
@@ -48,7 +54,7 @@ def copy_licenses() -> None:
     link_map = (ROOT / "build/wasm-npm-link.map").read_text(encoding="utf-8")
     linked = set(re.findall(r"(lib[^\s/]+\.a)\(([^)]+)\.o\)", link_map))
     archives = {archive for archive, _ in linked}
-    if archives != {"libc.a", "libdlmalloc.a", "libcompiler_rt.a"}:
+    if archives != {"libc.a", "libemmalloc.a", "libcompiler_rt.a"}:
         raise SystemExit(f"Review license inventory for linked archives: {sorted(archives)}")
     notices = []
     for archive, name in sorted(linked):
@@ -61,11 +67,6 @@ def copy_licenses() -> None:
                 if re.search("copyright", comment, re.I):
                     notices.append(f"{source.relative_to(musl)}\n{comment}\n")
     (licenses / "musl-libm.txt").write_text("\n".join(notices), encoding="utf-8")
-    allocator = (library / "dlmalloc.c").read_text(encoding="utf-8")
-    grant, = (comment for comment in re.findall(r"/\*.*?\*/", allocator, re.S)
-              if "released to the public domain" in comment)
-    paragraph, = re.findall(r"(?ms)^ This is a version .*?(?=^[ \t]*$)", grant, re.S)
-    (licenses / "dlmalloc.txt").write_text(paragraph.strip() + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

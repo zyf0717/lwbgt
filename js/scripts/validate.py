@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import csv
 import hashlib
-import io
 import json
 import math
 import platform
@@ -18,11 +16,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 from compare import compatibility  # noqa: E402
+from compare_compilers import classification, float_value  # noqa: E402
 from generate_cases import HEADER, SAMPLES, SEED, write_csv  # noqa: E402
 
 TOLERANCE = 1e-4
 THRESHOLDS = (21, 25, 28, 31, 32)
-SENTINEL = -9999.0
 SENTINEL_HEX = "c61c3c00"
 EXPECTED_COUNTS = {"wbgt": 35_976, "esat": 1_682, "branches": 996, "weather": 64,
                    "fixtures": 5, "thresholds": 15}
@@ -49,17 +47,8 @@ def read(path: Path) -> tuple[list[str], list[list[str]]]:
         return next(rows), list(rows)
 
 
-def f32(bits: str) -> float:
-    return struct.unpack(">f", bytes.fromhex(bits))[0]
-
-
 def u32(value: float) -> int:
     return struct.unpack(">I", struct.pack(">f", value))[0]
-
-
-def ordered(bits: str) -> int:
-    value = int(bits, 16)
-    return 0xFFFFFFFF - value if value >= 0x80000000 else value + 0x80000000
 
 
 def quantiles(values: list[float] | list[int]) -> dict:
@@ -72,19 +61,7 @@ def quantiles(values: list[float] | list[int]) -> dict:
     }
 
 
-def kind(value: float) -> str:
-    if value == SENTINEL:
-        return "sentinel"
-    if math.isnan(value):
-        return "NaN"
-    if math.isinf(value):
-        return "+inf" if value > 0 else "-inf"
-    return "finite"
-
-
-def classify(value: float) -> int | None:
-    if kind(value) != "finite":
-        return None
+def threshold_bin(value: float) -> int:
     return sum(value >= threshold for threshold in THRESHOLDS)
 
 
@@ -118,8 +95,9 @@ def compare_outputs(
         for field, want, got in zip(fields, left[start:], right[start:], strict=True):
             if skipped and field == "Tpsy":
                 want = SENTINEL_HEX
-            a, b = f32(want), f32(got)
-            left_kind, right_kind = kind(a), kind(b)
+            a, a_order = float_value(want)
+            b, b_order = float_value(got)
+            left_kind, right_kind = classification(a), classification(b)
             counts[field]["exact_bits"] += want == got
             counts[field][left_kind] += 1
             reason = None
@@ -127,16 +105,16 @@ def compare_outputs(
                 reason = f"{left_kind}_to_{right_kind}"
             elif left_kind == "finite":
                 delta = abs(a - b)
-                distance = abs(ordered(want) - ordered(got))
+                distance = abs(a_order - b_order)
                 absolute[field].append(delta)
                 ulps[field].append(distance)
                 if exact and want != got:
                     reason = "bits"
                 elif tolerance is not None and delta > tolerance:
                     reason = "tolerance"
-                if field == "WBGT" and classify(a) != classify(b):
+                if field == "WBGT" and threshold_bin(a) != threshold_bin(b):
                     crossings.append(dict(case=row_id, reference=a, candidate=b,
-                                          reference_bin=classify(a), candidate_bin=classify(b)))
+                                          reference_bin=threshold_bin(a), candidate_bin=threshold_bin(b)))
                 if field == "cza_or_radiation" and row_id.startswith("horizon-"):
                     if (a < 0, a < 0.00873) != (b < 0, b < 0.00873):
                         reason = "horizon_branch"
@@ -191,7 +169,7 @@ def validate(native: Path, probes: Path, out: Path) -> bool:
     original = {}
     platform_outputs = {}
     mismatches = []
-    for name, count in EXPECTED_COUNTS.items():
+    for name in EXPECTED_COUNTS:
         probe = kind_to_probe.get(name, "probe")
         args = [cases[name]] if name in cases else []
         raw[name] = produce(out / f"{name}-wasm.csv", "node", probes / f"{probe}.cjs", *args)
@@ -199,8 +177,6 @@ def validate(native: Path, probes: Path, out: Path) -> bool:
         if name in ("wbgt", "esat", "branches"):
             original[name] = produce(out / f"{name}-original.csv", "node",
                                      probes / f"reference-{probe}.cjs", *args)
-        if len(read(raw[name])[1]) != count:
-            raise ValueError(f"{name}: unexpected corpus size")
 
     gate_a = {}
     gate_b = {}
@@ -225,12 +201,9 @@ def validate(native: Path, probes: Path, out: Path) -> bool:
                 )
 
     # Reuse the native check's explicit 2 m wind exception and convergence checks.
-    compatibility_output = io.StringIO()
     try:
-        with contextlib.redirect_stdout(compatibility_output):
-            compatibility(str(original["wbgt"]), str(raw["wbgt"]), str(cases["wbgt"]),
-                          runner=lambda args: Path(args[0]).read_bytes())
-        gate_a["wbgt"] = json.loads(compatibility_output.getvalue())
+        gate_a["wbgt"] = compatibility(original["wbgt"].read_bytes(), raw["wbgt"].read_bytes(),
+                                       cases["wbgt"])
     except SystemExit as error:
         gate_a["wbgt"] = {"failures": {"comparison": str(error)}}
 

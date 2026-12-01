@@ -16,7 +16,7 @@ case "${1:-product}" in
         emcc "${flags[@]}" "${production[@]}" src/wbgt.c src/lwbgt_ffi.c \
             --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sSINGLE_FILE=1 \
             -sENVIRONMENT=web,worker -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 \
-            -sALLOW_MEMORY_GROWTH=1 -sABORTING_MALLOC=0 -sINITIAL_MEMORY=131072 \
+            -sMALLOC=emmalloc -sALLOW_MEMORY_GROWTH=1 -sABORTING_MALLOC=0 -sINITIAL_MEMORY=131072 \
             -sEXPORTED_FUNCTIONS=_lwbgt_calc_batch_ex_v1,_esat,_malloc,_free \
             -sEXPORTED_RUNTIME_METHODS=HEAPU8 -Wl,-Map=build/wasm-npm-link.map \
             -o js/dist/kernel.mjs
