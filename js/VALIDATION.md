@@ -72,31 +72,31 @@ scripts. It verifies a 4,097-row batch in a module worker with a strict CSP.
 
 ## Size and performance
 
-The test archive is about 57 kB compressed and 135 kB unpacked, including
-notices. Runtime ESM totals about 51 kB with the embedded 28.7 kB WASM,
-or about 27 kB gzip. A Vite consumer that includes a page and module worker
+The test archive is about 59 kB compressed and 140 kB unpacked, including
+notices. Runtime ESM totals about 56 kB with the embedded 33.5 kB WASM,
+or about 29 kB gzip. A Vite consumer that includes a page and module worker
 typically ships a separate copy in each entry point. See `package-audit.json`
 for exact sizes and hashes.
 
 On an Intel Core i9-13900HK Linux x86-64 host pinned to CPU 0, median
-Node 24.23.0 import and initialization times were 1.30 ms and 2.92 ms.
-The Singapore scalar took 5.86 µs per row in JS and 3.66 µs in native C.
+Node 24.23.0 import and initialization times were 1.29 ms and 2.84 ms.
+The Singapore scalar took 5.60 µs per row in JS and 3.55 µs in native C.
 For JS, the table reports medians across three process runs, each with
 five warm samples. Native timings use the scalar benchmark on the same
 corpus prefixes.
 
 | Rows | JS median | JS rows/s | Native rows/s | WASM linear memory |
 |---:|---:|---:|---:|---:|
-| 1,000 | 8.54 ms | 117,060 | 198,285 | 256 KiB |
-| 10,000 | 71.66 ms | 139,545 | 196,205 | 768 KiB |
-| 35,976 | 281.37 ms | 127,860 | 170,330 | 768 KiB |
+| 1,000 | 9.09 ms | 110,026 | 196,584 | 256 KiB |
+| 10,000 | 68.65 ms | 145,666 | 197,659 | 640 KiB |
+| 35,976 | 283.42 ms | 126,937 | 171,516 | 640 KiB |
 
-The WASM instance starts at 128 KiB. Switching from dlmalloc to emmalloc
-reduced the binary by 4,818 bytes and raised linear memory from 640 to
-768 KiB in this sequence of batch sizes. Repeated batches reused the heap.
-The benchmark reports process RSS separately from linear memory. JS RSS
-includes Node, source rows and result objects. Native RSS is peak RSS of
-the standalone C benchmark.
+The package uses the pinned SDK's default allocator, dlmalloc. In the same
+batch sequence, emmalloc saved 2,061 bytes of gzipped runtime code and used
+768 KiB of linear memory at the largest batch. Both allocators started at
+128 KiB and reused their heaps on repeated calls. The benchmark reports
+process RSS separately. JS RSS includes Node, source rows and result objects.
+Native RSS is peak RSS of the standalone C benchmark.
 Rates depend on the hardware, runtime and input cohort.
 
 ## Licensing inventory
@@ -105,11 +105,12 @@ Rates depend on the hardware, runtime and input cohort.
 |---|---|
 | `LICENSE`, `NOTICE`, `CITATION.cff` | Apache 2.0 project licence, attribution and citation |
 | `LICENSES/LicenseRef-UChicago-Argonne-WBGT-1.1.txt` | Full UChicago Argonne WBGT terms for the kernel |
-| `LICENSES/Emscripten.txt`, `LICENSES/Emscripten-AUTHORS.txt` | Emscripten JS glue, runtime and emmalloc allocator, MIT or University of Illinois/NCSA terms and credits. The package `NOTICE` includes the allocator attribution. |
+| `LICENSES/Emscripten.txt`, `LICENSES/Emscripten-AUTHORS.txt` | Emscripten JS glue and runtime, MIT or University of Illinois/NCSA terms and credits |
 | `LICENSES/musl.txt`, `LICENSES/musl-libm.txt` | Linked musl libc and libm, including per-source Arm, SunPro and SunSoft notices |
 | `LICENSES/compiler-rt.txt` | Linked SDK stack support, LLVM compiler-rt licence |
+| `LICENSES/dlmalloc.txt` | Allocator public-domain notice and CC0 reference |
 
-The link map accounts for `libc.a`, `libcompiler_rt.a` and `libemmalloc.a`.
+The link map accounts for `libc.a`, `libcompiler_rt.a` and `libdlmalloc.a`.
 The audit inspects the embedded bytes actually instantiated by the packaged
 JS and checks archive contents and runtime dependencies. Maintainer tools,
 native test probes and browser test dependencies stay in the repository.

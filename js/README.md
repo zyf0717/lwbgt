@@ -66,7 +66,7 @@ Calls run synchronously on the current thread. WebAssembly execution is single-t
 | Modern Chromium, Firefox and WebKit | ESM via a browser bundler such as Vite |
 | Browser Web Workers | The same import from a module worker |
 
-The embedded bundle is about 51 kB (27 kB gzip) and initializes without a
+The embedded bundle is about 56 kB (29 kB gzip) and initializes without a
 fetch or Node polyfills. Under a strict CSP, allow `'wasm-unsafe-eval'` in
 `script-src` where required. Allow the worker module through `worker-src`
 and apply the WASM policy to its response. The package works with

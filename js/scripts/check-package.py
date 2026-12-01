@@ -15,7 +15,7 @@ FILES = {
     "README.md", "package.json", "LICENSE", "NOTICE", "CITATION.cff",
     "LICENSES/LicenseRef-UChicago-Argonne-WBGT-1.1.txt", "LICENSES/Emscripten.txt",
     "LICENSES/Emscripten-AUTHORS.txt", "LICENSES/musl.txt", "LICENSES/musl-libm.txt",
-    "LICENSES/compiler-rt.txt", "dist/kernel.mjs", "dist/abi.js",
+    "LICENSES/compiler-rt.txt", "LICENSES/dlmalloc.txt", "dist/kernel.mjs", "dist/abi.js",
     "dist/index.js", "dist/index.d.ts", "dist/version.js", "dist/version.d.ts",
 }
 NO_LIFECYCLE_SCRIPTS = {
