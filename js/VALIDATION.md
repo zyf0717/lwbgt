@@ -3,8 +3,8 @@
 ## Results
 
 The initial validation used the v1.2.1 source version and ABI v1, on Linux
-x86-64 with Emscripten 4.0.20 and GCC 15.2.0. The planned first npm release
-will use a synchronized additive minor version.
+x86-64 with Emscripten 4.0.20 and GCC 15.2.0. See the
+[v1.3.0 release verification](../tests/RELEASE.md) for the release checks.
 
 | Gate | Coverage | Result |
 |---|---|---|

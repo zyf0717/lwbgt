@@ -6,13 +6,12 @@
 [![Julia General](https://img.shields.io/badge/Julia-General-9558B2.svg)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
 
 `lwbgt` computes outdoor wet bulb globe temperature (WBGT) using the original
-Argonne Liljegren C calculation. One optimized C kernel serves the C/FFI,
-Python, R, Julia, and SwiftPM interfaces. The upcoming npm package uses
-the same kernel through WebAssembly.
+Argonne Liljegren C calculation. One optimized C kernel serves C/FFI,
+Python, R, Julia, SwiftPM, and JavaScript through WebAssembly.
 
 ## Compatibility and performance
 
-**Version: v1.2.1.** Reference comparisons reproduce WBGT and its component
+**Version: v1.3.0.** Reference comparisons reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
 The v1 calculation remains the default throughout 1.x; future numerical
 revisions will use explicit versioned APIs while preserving v1. See the
@@ -43,9 +42,10 @@ general fallback. See the
 [input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md) for units,
 timestamp conventions, and when these assumptions affect the calculation.
 
-## JavaScript and TypeScript (unreleased)
+## JavaScript and TypeScript
 
-After the first npm release, install with `npm install lwbgt`.
+The first npm release is planned for v1.3.0. Once published, install with
+`npm install lwbgt`.
 
 ```ts
 import { createLWBGT, type Input } from 'lwbgt';

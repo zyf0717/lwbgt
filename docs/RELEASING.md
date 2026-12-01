@@ -59,13 +59,14 @@ Correct defective releases with a new version; never replace published artifacts
 ## npm release
 
 npm validation and publishing use separate dispatches of
-`npm-release.yml` on the same annotated tag. The native release workflow
-has its own jobs and credentials.
+`npm-release.yml` on the same annotated tag. Both release workflows
+publish artifacts that CI has already tested and use OIDC Trusted Publishing.
+Python verifies the artifacts on TestPyPI before publishing to PyPI. npm
+verifies the packed archive in clean consumers before publishing it to npm.
 
 1. Dispatch `npm-release.yml` on the approved tag with the validation run ID
    empty. After all jobs pass, download the `npm-tarball` artifact and verify
-   `SHA256SUMS`. The browser and Node jobs install that archive. The first
-   additive JS release is planned as a synchronized minor version.
+   `SHA256SUMS`. The browser and Node jobs install that archive.
 2. For a first release, authenticate interactively to
    `https://registry.npmjs.org` with a maintainer account with 2FA.
    Verify the account with `npm whoami` and the name with `npm view lwbgt`.
