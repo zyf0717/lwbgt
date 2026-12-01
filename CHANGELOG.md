@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.3.0 — 2026-12-01
+
 - Add an ESM JavaScript and TypeScript binding with embedded WebAssembly for
   Node, browsers and module workers. The npm package uses the existing C
   kernel and v1 ABI for scalar and batch calculations and `esat`.

@@ -1,42 +1,35 @@
-# v1.2.1 release verification
+# v1.3.0 release verification
 
-Prepared on 2026-10-11; publication is pending. This patch fixes binding failure
-handling and packaging while preserving native v1 numerical results, ABI
-layouts, and the `liblwbgt.so.0` SONAME.
+Prepared on 2026-12-01. This release adds the JavaScript and TypeScript
+binding for Node.js, browsers and module workers. It packages the existing
+C11 kernel as embedded WebAssembly with ABI v1. The
+[binding validation report](../js/VALIDATION.md) describes numerical coverage,
+consumer checks and licensing.
 
-## Compatibility
+## Local verification
 
-- R now reports status -1 and `NA` numerical outputs when a requested
-  psychrometric solve fails. `psychrometric=FALSE` can still return valid WBGT.
-- Non-finite R `esat()` results become `NA` with a warning.
-- Source archives exclude generated R/Swift files. Native installation paths
-  support nested library directories and relocation through `pkg-config`.
-- The release workflow requires native and SwiftPM validation before publication.
+- All 15 native CTests and four SwiftPM tests passed, including the WBGT corpus.
+- The Python source archive and source-built wheel passed distribution checks.
+  All 21 tests passed with the installed wheel. The R source package check
+  finished with `Status: OK`.
+- Two npm builds produced an identical tarball with the same embedded WASM hash
+  as the initial binding. Numerical gates A–C and all seven unit tests passed.
+  Clean installs passed on Node 22 and 24, with TypeScript, Vite and module
+  workers verified in Chromium, Firefox and WebKit.
 
-## Validation status
+## Release checks
 
-Local Linux checks passed on 2026-10-11:
+- Verify synchronized C, Python, R, SwiftPM and npm metadata with
+  `python3 tests/check_versions.py --npm` and check the vendored R sources.
+- Require the release PR and post-merge CI to pass. Check native C/Swift,
+  Python, R and npm artifacts before tagging.
+- On the approved annotated tag, verify the Python/TestPyPI and R artifacts
+  and the reproducible npm tarball. Compare the npm WASM hash with the
+  validated binding build.
+- Follow [RELEASING.md](../docs/RELEASING.md) for publication and registry
+  smoke tests. The first npm release requires package registration and
+  Trusted Publishing setup.
 
-- Version coherence and byte-identical R source copies.
-- All 15 native CTest checks with GCC 13.3.0, including the retained-original
-  comparison and installed CMake/`pkg-config` consumers. The installation uses
-  Debian-style `lib/x86_64-linux-gnu` and custom `lib/lwbgt-test` layouts,
-  relocated to temporary prefixes. Custom layouts specify the package config
-  directory explicitly for CMake discovery.
-- Source distribution built from a checkout containing R/Swift build products;
-  archive checks confirm they are excluded. A wheel rebuilt from that archive
-  passes its content check; all 21 installed-package tests pass on Python 3.14.7.
-- All four SwiftPM consumer tests with `swift:6.2.4-noble`, release mode and
-  `-march=native`, including bitwise comparison over all 35,976 corpus rows.
-- R 4.6.1 source-package build and full check, including requested psychrometric
-  failure handling, non-finite `esat` results, and the PDF manual: `Status: OK`.
-- Actionlint validation of the modified native and release workflows.
-
-Cross-platform CI and post-merge validation are required before tagging.
-
-The synthetic corpus and [baseline.json](baseline.json) are unchanged; retain
-their original provenance. No new numerical or throughput claim is introduced.
-[BASELINE.md](BASELINE.md) defines coverage and limits.
-
-Follow [RELEASING.md](../docs/RELEASING.md) for validation and publication.
-Previous verification is preserved in [RELEASE-1.2.0.md](RELEASE-1.2.0.md).
+The shared numerical corpus retains its original provenance in
+[BASELINE.md](BASELINE.md). See [RELEASE-1.2.1.md](RELEASE-1.2.1.md)
+for the previous release verification.

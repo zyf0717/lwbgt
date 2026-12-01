@@ -1,3 +1,8 @@
+# lwbgt 1.3.0
+
+- Synchronize with the shared release, which adds the JavaScript and TypeScript
+  binding. The R API and native numerical results are unchanged.
+
 # lwbgt 1.2.1
 
 - Treat failure of a requested psychrometric solve as status -1 with `NA`
