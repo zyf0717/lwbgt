@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import re
 from pathlib import Path
@@ -18,6 +20,9 @@ def match(path: str, pattern: str) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--npm", action="store_true", help="check npm manifest and lockfile in a repository checkout")
+    args = parser.parse_args()
     versions = {
         "CMakeLists.txt": match("CMakeLists.txt", r"project\(lwbgt VERSION ([0-9.]+)"),
         "pyproject.toml": match("pyproject.toml", r'^version = "([0-9.]+)"$'),
@@ -42,6 +47,14 @@ def main() -> None:
         match("include/lwbgt.h", r"LWBGT_VERSION_PATCH ([0-9]+)"),
     )
     versions["include/lwbgt.h"] = ".".join(header)
+    if args.npm:
+        manifest = json.loads((ROOT / "js/package.json").read_text(encoding="utf-8"))
+        lock = json.loads((ROOT / "js/package-lock.json").read_text(encoding="utf-8"))
+        versions.update({
+            "js/package.json": manifest["version"],
+            "js/package-lock.json": lock["version"],
+            "js/package-lock.json root": lock["packages"][""]["version"],
+        })
     expected = next(iter(versions.values()))
     disagreements = {
         path: version for path, version in versions.items() if version != expected

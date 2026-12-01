@@ -13,3 +13,11 @@ __pycache__/
 /r/src/*.o
 /r/src/*.so
 /r/src/*.dll
+/js/dist/
+/js/node_modules/
+/js/*.tgz
+/js/src/version.ts
+/js/LICENSE
+/js/LICENSES/
+/js/NOTICE
+/js/CITATION.cff

@@ -46,11 +46,11 @@ def exact(reference: str, candidate: str, cases: str | None = None) -> None:
     }, sort_keys=True))
 
 
-def compatibility(reference: str, candidate: str, cases: str) -> None:
+def compatibility(reference: str, candidate: str, cases: str, *, runner=run) -> None:
     with Path(cases).open(encoding="ascii", newline="") as stream:
         records = list(csv.DictReader(stream))
-    expected = run([reference, cases]).decode("ascii").splitlines()
-    actual = run([candidate, cases]).decode("ascii").splitlines()
+    expected = runner([reference, cases]).decode("ascii").splitlines()
+    actual = runner([candidate, cases]).decode("ascii").splitlines()
     if len(expected) != len(records) + 1 or len(actual) != len(expected):
         raise SystemExit("compatibility output lengths differ")
     if expected[0] != actual[0]:

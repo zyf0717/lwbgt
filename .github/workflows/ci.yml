@@ -26,3 +26,7 @@ jobs:
   r:
     if: github.event.action != 'closed' || github.event.pull_request.merged == true
     uses: ./.github/workflows/r.yml
+
+  wasm:
+    if: github.event.action != 'closed' || github.event.pull_request.merged == true
+    uses: ./.github/workflows/wasm.yml
