@@ -1,8 +1,8 @@
 # lwbgt for JavaScript and TypeScript
 
-`lwbgt` computes outdoor wet-bulb globe temperature with the Liljegren C
-kernel compiled to WebAssembly. The package includes the WASM and TypeScript
-declarations. It has zero runtime npm dependencies.
+`lwbgt` computes outdoor wet-bulb globe temperature with the Liljegren
+C kernel compiled to WebAssembly. It ships TypeScript declarations and has
+zero runtime npm dependencies.
 
 ## Install and calculate
 
@@ -34,49 +34,29 @@ const wbgtOnly = lwbgt.calculate(weather, { psychrometric: false });
 for synchronous calculations. The named exports `version` and `abiVersion`
 identify the package and v1 FFI layout.
 
-Every `Input` field is required. Use local standard time with an integer
-GMT offset in hours. The kernel centers observations by half the averaging
-interval. Use month `0` for day-of-year dates. `urban` is `0` for rural and
-`1` for urban wind scaling. The field names specify units. `esat` takes
-kelvin and returns hPa for water (phase `0`) or ice (phase `1`).
-See the [input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md)
-and [ABI](https://github.com/zyf0717/lwbgt/blob/main/docs/ABI.md).
+## Inputs and results
 
-## Results and errors
+All `Input` fields are required. Timestamps use local standard time with an
+integer GMT offset. The kernel centers the interval by half of
+`averaging_minutes`. `esat` takes kelvin and returns hPa for water (`0`) or
+ice (`1`). See the [input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md)
+and [ABI field tables](https://github.com/zyf0717/lwbgt/blob/main/docs/ABI.md)
+for units and conventions.
 
-| Result field | Meaning |
-|---|---|
-| `status` | Native status, `0` for success or `-1` for solar rejection or required solver failure |
-| `estimated_wind_speed_m_s` | Effective wind speed at 2 m |
-| `globe_temperature_c` | Globe temperature |
-| `natural_wet_bulb_c` | Natural wet-bulb temperature |
-| `psychrometric_wet_bulb_c` | Independent psychrometric wet-bulb temperature |
-| `wbgt_c` | Outdoor WBGT |
+Each calculation returns fresh records with the native status and five
+binary32 outputs. Status `0` means WBGT converged. Status `-1` can still
+include valid components. Solar rejection, including unsupported years,
+sets all five outputs to `-9999`. The independent psychrometric solve can
+return `-9999` even with status `0`. Set `psychrometric: false` to skip it.
 
-Each result is an independent record. All five outputs retain native
-binary32 precision, as JS numbers. A failed or skipped component can be
-`-9999`. A solar rejection, such as a year outside 1950–2049, returns
-status `-1` and five sentinel values. Solver failures can retain valid
-components. The default `psychrometric: true` includes the independent
-solve, which can fail even when status is `0`. Set it to `false` to skip
-that solve and receive `-9999` for its field. Check the status and the
-components your application consumes.
+Malformed inputs, options and `esat` phases throw `TypeError`. The C kernel
+receives NaN and infinities in double fields. An out-of-int32
+`hour - gmt_offset_hours` difference, oversized batch or allocation failure
+throws `RangeError`.
 
-JS validates argument shape and ABI representation. Missing fields,
-non-number inputs, non-int32 integer fields, invalid `urban`/phase
-values and malformed options throw `TypeError`. An `hour - gmt_offset_hours`
-difference outside int32 throws `RangeError` because the C time arithmetic
-uses signed int. NaN and infinities in double fields, including `esat`
-temperature, reach the C implementation. WASM platforms can differ in
-NaN payloads and in math-library behavior. The [compatibility
-report](https://github.com/zyf0717/lwbgt/blob/main/docs/COMPATIBILITY.md)
-records the scope of the numerical comparisons.
-
-`calculate_batch` accepts a regular array (including readonly arrays in
-TypeScript), preserves row order and returns `[]` for an empty array.
-The limit is 1,000,000 rows per call. Internally each call reuses one WASM
-buffer across chunks of up to 4,096 rows, with one bounded JS staging buffer. A size limit or failed allocation
-throws `RangeError`. The whole call is synchronous and blocks its thread.
+Batches preserve order, return `[]` for empty arrays, and accept up to
+1,000,000 rows. The wrapper reuses buffers in chunks of up to 4,096 rows.
+Calls run synchronously on the current thread. WebAssembly execution is single-threaded.
 
 ## Runtime support
 
@@ -86,18 +66,13 @@ throws `RangeError`. The whole call is synchronous and blocks its thread.
 | Modern Chromium, Firefox and WebKit | ESM via a browser bundler such as Vite |
 | Browser Web Workers | The same import from a module worker |
 
-WASM initializes from bytes embedded in the ESM glue, with no fetch at
-initialization and no Node polyfills in browser builds. Runtime JS is about
-55 kB with the embedded WASM (about 29 kB gzip). Sites with a strict
-Content Security Policy need to authorize WebAssembly compilation with
-`'wasm-unsafe-eval'` in `script-src` where required. Allow the worker
-module through `worker-src` and apply the WASM policy to its response as
-needed. A policy with `connect-src 'none'` works for the package. Node's
-`require()`, React Native/Hermes, Deno, Bun, edge runtimes and WASM threads
-are outside the initial support matrix.
+The embedded bundle is about 56 kB (29 kB gzip) and initializes without a
+fetch or Node polyfills. Under a strict CSP, allow `'wasm-unsafe-eval'` in
+`script-src` where required. Allow the worker module through `worker-src`
+and apply the WASM policy to its response. The package works with
+`connect-src 'none'`.
 
-For a large workload, use a dedicated module worker. The page can create one
-with Vite and send its own rows.
+Use a dedicated module worker for large batches.
 
 ```ts
 const worker = new Worker(new URL('./wbgt.worker.ts', import.meta.url), { type: 'module' });
@@ -117,10 +92,9 @@ self.onmessage = async ({ data }: MessageEvent<Input[]>) => {
 
 ## Licence and citation
 
-The archive includes the project's Apache 2.0 terms and `NOTICE`, the
-full UChicago Argonne WBGT licence, and notices for the embedded Emscripten
-runtime, musl/libm, compiler-rt and dlmalloc. See `LICENSES/` in the
-tarball and the [validation and licence inventory](https://github.com/zyf0717/lwbgt/blob/main/js/VALIDATION.md).
+The archive includes the project's Apache 2.0 licence, `NOTICE` and
+third-party terms in `LICENSES/`. See the
+[validation report and licence inventory](https://github.com/zyf0717/lwbgt/blob/main/js/VALIDATION.md).
 
 Cite Liljegren et al. (2008), *Modeling the Wet Bulb Globe Temperature Using
 Standard Meteorological Measurements*, and the software release as

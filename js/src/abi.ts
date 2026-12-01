@@ -1,4 +1,4 @@
-import type { CalculateOptions, Input, LWBGT, Result } from "./types.js";
+import type { CalculateOptions, Input, LWBGT, Result } from "./index.js";
 
 export interface Kernel {
     HEAPU8: Uint8Array;
@@ -9,7 +9,7 @@ export interface Kernel {
 }
 
 const integerFields = [
-    "year", "month", "day", "hour", "minute", "gmt_offset_hours", "averaging_minutes", "urban",
+    "year", "month", "day", "hour", "minute", "gmt_offset_hours", "averaging_minutes",
 ] as const;
 const doubleFields = [
     "latitude_deg_north", "longitude_deg_east", "solar_w_m2", "pressure_hpa",
@@ -19,7 +19,8 @@ const doubleFields = [
 
 const hourOffset = integerFields.indexOf("hour") * 4;
 const gmtOffset = integerFields.indexOf("gmt_offset_hours") * 4;
-const doubleStart = integerFields.length * 4;
+const urbanOffset = integerFields.length * 4;
+const doubleStart = urbanOffset + 4;
 const inputSize = doubleStart + doubleFields.length * 8;
 const outputSize = 24;
 const chunkRows = 4096;
@@ -33,20 +34,24 @@ function writeInput(view: DataView, offset: number, input: Input, row: number): 
     if (typeof input !== "object" || input === null || Array.isArray(input)) {
         throw new TypeError(`inputs[${row}] must be an Input record`);
     }
-    for (const [index, field] of integerFields.entries()) {
+    for (let index = 0; index < integerFields.length; index++) {
+        const field = integerFields[index];
         const value = input[field];
-        if (!isInt32(value) || (field === "urban" && value !== 0 && value !== 1)) {
-            throw new TypeError(`inputs[${row}].${field} must be ${field === "urban" ? "0 or 1" : "an int32"}`);
-        }
+        if (!isInt32(value)) throw new TypeError(`inputs[${row}].${field} must be an int32`);
         view.setInt32(offset + index * 4, value, true);
     }
+    const urban = input.urban;
+    if (urban !== 0 && urban !== 1) throw new TypeError(`inputs[${row}].urban must be 0 or 1`);
+    view.setInt32(offset + urbanOffset, urban, true);
+
     // The C scalar computes this difference in signed int before using it as a double.
     const hour = view.getInt32(offset + hourOffset, true);
     const gmt = view.getInt32(offset + gmtOffset, true);
     if (!isInt32(hour - gmt)) {
         throw new RangeError(`inputs[${row}] hour minus gmt_offset_hours must fit in an int32`);
     }
-    for (const [index, field] of doubleFields.entries()) {
+    for (let index = 0; index < doubleFields.length; index++) {
+        const field = doubleFields[index];
         const value = input[field];
         if (typeof value !== "number") {
             throw new TypeError(`inputs[${row}].${field} must be a number`);
@@ -94,6 +99,7 @@ export function bind(kernel: Kernel): LWBGT {
         const inputBytes = capacity * inputSize;
         const pointer = kernel._malloc(inputBytes + capacity * outputSize);
         if (pointer === 0) throw new RangeError("WASM allocation failed");
+        const output = pointer + inputBytes;
         try {
             const results = new Array<Result>(count);
             // Property getters can re-enter the API and grow WASM memory.
@@ -105,9 +111,9 @@ export function bind(kernel: Kernel): LWBGT {
                     writeInput(inputView, i * inputSize, inputs[start + i], start + i);
                 }
                 kernel.HEAPU8.set(staged.subarray(0, length * inputSize), pointer);
-                const status = kernel._lwbgt_calc_batch_ex_v1(pointer, pointer + inputBytes, length, flags);
+                const status = kernel._lwbgt_calc_batch_ex_v1(pointer, output, length, flags);
                 if (status !== 0) throw new Error(`lwbgt batch ABI returned ${status}`);
-                const outputView = new DataView(kernel.HEAPU8.buffer, pointer + inputBytes, length * outputSize);
+                const outputView = new DataView(kernel.HEAPU8.buffer, output, length * outputSize);
                 for (let i = 0; i < length; i++) {
                     results[start + i] = readResult(outputView, i * outputSize);
                 }

@@ -15,9 +15,9 @@ FILES = {
     "README.md", "package.json", "LICENSE", "NOTICE", "CITATION.cff",
     "LICENSES/LicenseRef-UChicago-Argonne-WBGT-1.1.txt", "LICENSES/Emscripten.txt",
     "LICENSES/Emscripten-AUTHORS.txt", "LICENSES/musl.txt", "LICENSES/musl-libm.txt",
-    "LICENSES/compiler-rt.txt", "LICENSES/dlmalloc.txt", "dist/kernel.mjs",
-} | {f"dist/{name}.{extension}" for name in ("index", "abi", "types", "version")
-     for extension in ("js", "d.ts")}
+    "LICENSES/compiler-rt.txt", "LICENSES/dlmalloc.txt", "dist/kernel.mjs", "dist/abi.js",
+    "dist/index.js", "dist/index.d.ts", "dist/version.js", "dist/version.d.ts",
+}
 NO_LIFECYCLE_SCRIPTS = {
     "prepare", "prepublish", "prepublishOnly", "prepack", "postpack",
     "preinstall", "install", "postinstall",

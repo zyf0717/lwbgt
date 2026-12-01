@@ -65,29 +65,31 @@ and thresholds. The same directory retains raw CSV and `mismatches.jsonl`.
 `pack.sh` builds and packs twice with identical inputs and checks the raw
 tarball bytes. The local archive was reproducible. The `npm-tarball` CI
 artifact includes the checksum, licence audit, binary import/export inventory
-and linker map. Numerical, Node and browser reports have their own artifacts.
+and linker map. Numerical and consumer reports have their own artifacts.
+The Node 24 consumer job also runs the browser checks.
 The browser test intercepts requests and allows only the built page and
 scripts. It verifies a 4,097-row batch in a module worker with a strict CSP.
 
 ## Size and performance
 
-The test archive is about 60 kB compressed and 142 kB unpacked, including
-notices. Runtime ESM totals about 55 kB with the embedded 33.5 kB WASM,
+The test archive is about 59 kB compressed and 140 kB unpacked, including
+notices. Runtime ESM totals about 56 kB with the embedded 33.5 kB WASM,
 or about 29 kB gzip. A Vite consumer that includes a page and module worker
 typically ships a separate copy in each entry point. See `package-audit.json`
 for exact sizes and hashes.
 
-On an Intel Core i9-13900HK Linux x86-64 host pinned to CPU 0, one cold
-Node 24.23.0 sample took 1.09 ms to import and 2.84 ms to initialize.
-The Singapore scalar took 6.07 µs per row in JS and 3.58 µs in native C.
-JS timings are medians of five warm samples. Native numbers use the existing
-scalar benchmark across the same prefix of the corpus.
+On an Intel Core i9-13900HK Linux x86-64 host pinned to CPU 0, median
+Node 24.23.0 import and initialization times were 1.29 ms and 2.84 ms.
+The Singapore scalar took 5.60 µs per row in JS and 3.55 µs in native C.
+For JS, the table reports medians across three process runs, each with
+five warm samples. Native timings use the scalar benchmark on the same
+corpus prefixes.
 
 | Rows | JS median | JS rows/s | Native rows/s | WASM linear memory |
 |---:|---:|---:|---:|---:|
-| 1,000 | 8.98 ms | 111,365 | 193,054 | 256 KiB |
-| 10,000 | 72.87 ms | 137,233 | 197,219 | 640 KiB |
-| 35,976 | 285.99 ms | 125,796 | 170,902 | 640 KiB |
+| 1,000 | 9.09 ms | 110,026 | 196,584 | 256 KiB |
+| 10,000 | 68.65 ms | 145,666 | 197,659 | 640 KiB |
+| 35,976 | 283.42 ms | 126,937 | 171,516 | 640 KiB |
 
 The WASM instance starts at 128 KiB. Repeat batch tests verified that the
 allocator reuses its heap after growth. The benchmark report gives process
