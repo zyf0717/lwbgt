@@ -148,6 +148,7 @@ jobs:
     name: Publish verified artifacts to PyPI
     needs: [artifacts, testpypi-smoke]
     runs-on: ubuntu-24.04
+    # Required reviewers on this environment approve the job after TestPyPI verification.
     environment:
       name: pypi
       url: https://pypi.org/p/lwbgt

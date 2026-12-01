@@ -40,8 +40,10 @@ git push origin "v${release_version}"
 
 The release workflow validates native C/C++ and SwiftPM consumers, builds/tests
 Python and R packages, and publishes Python to TestPyPI only after all checks
-pass. After hash and installation checks, it publishes the same Python
-files to PyPI and attaches Python and R distributions to the GitHub release.
+pass. After the TestPyPI hash and installation checks pass, use **Review
+deployments** in the GitHub Actions run to approve the `pypi` environment.
+The workflow then publishes the same Python files to PyPI and attaches the
+Python and R distributions to the GitHub release.
 
 Wait for the entire run to succeed. Check Python/R installation using the
 [README](../README.md), and require a successful R-universe build of the tagged
@@ -52,6 +54,7 @@ Correct defective releases with a new version; never replace published artifacts
 ## Service setup
 
 - Configure PyPI and TestPyPI Trusted Publishing for `release.yml` and its environments.
+- Configure required reviewers on the GitHub `pypi` environment.
 - Point R-universe to this repository with `subdir: "r"` and `branch: "*release"`.
 - Keep the default token read-only; publication requests write access only for
   the jobs that need it. Merge decisions remain manual.
