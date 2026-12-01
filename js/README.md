@@ -75,7 +75,7 @@ records the scope of the numerical comparisons.
 `calculate_batch` accepts a regular array (including readonly arrays in
 TypeScript), preserves row order and returns `[]` for an empty array.
 The limit is 1,000,000 rows per call. Internally each call reuses one WASM
-buffer across chunks of up to 4,096 rows. A size limit or failed allocation
+buffer across chunks of up to 4,096 rows, with one bounded JS staging buffer. A size limit or failed allocation
 throws `RangeError`. The whole call is synchronous and blocks its thread.
 
 ## Runtime support

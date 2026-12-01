@@ -84,7 +84,9 @@ export function bind(kernel: Kernel): LWBGT {
         const flags = batchFlags(options);
         if (!Array.isArray(inputs)) throw new TypeError("inputs must be an array");
         const count = inputs.length;
-        if (count > maxRows) throw new RangeError(`inputs must have at most ${maxRows} rows`);
+        if (!Number.isInteger(count) || count < 0 || count > maxRows) {
+            throw new RangeError(`input array length must be between 0 and ${maxRows}`);
+        }
         if (count === 0) return [];
 
         // One aligned allocation. The output starts after whole 104-byte records.
@@ -94,12 +96,15 @@ export function bind(kernel: Kernel): LWBGT {
         if (pointer === 0) throw new RangeError("WASM allocation failed");
         try {
             const results = new Array<Result>(count);
+            // Property getters can re-enter the API and grow WASM memory.
+            const staged = new Uint8Array(inputBytes);
+            const inputView = new DataView(staged.buffer);
             for (let start = 0; start < count; start += capacity) {
                 const length = Math.min(capacity, count - start);
-                const inputView = new DataView(kernel.HEAPU8.buffer, pointer, inputBytes);
                 for (let i = 0; i < length; i++) {
                     writeInput(inputView, i * inputSize, inputs[start + i], start + i);
                 }
+                kernel.HEAPU8.set(staged.subarray(0, length * inputSize), pointer);
                 const status = kernel._lwbgt_calc_batch_ex_v1(pointer, pointer + inputBytes, length, flags);
                 if (status !== 0) throw new Error(`lwbgt batch ABI returned ${status}`);
                 const outputView = new DataView(kernel.HEAPU8.buffer, pointer + inputBytes, length * outputSize);

@@ -10,7 +10,7 @@ will use a synchronized additive minor version.
 |---|---|---|
 | A | 35,976 WBGT rows, 1,682 water/ice `esat` cases and 996 branch diagnostics | Exact finite float32 and status agreement, with 4,775 documented corrections to the retained scalar's unwritten 2 m wind output. |
 | B | Same corpus plus 15 threshold cases, 5 regression fixtures and 64 invalid-weather rows | 100% exact output-field match locally. Maximum and p50, p95 and p99 absolute/ULP differences were zero for every compared finite field. WBGT statuses were 32,900 successes and 3,076 failures in the main corpus. Statuses and sentinels agreed. |
-| C | Full WBGT and invalid-weather corpora, thresholds, the Singapore day/night, solver failure and invalid-year fixtures, and both `esat` phases | JS matches the raw WASM finite bits and nonfinite classes. Scalar and batch order and skip flags agree. Allocation tests exercise growth, cleanup, independent heaps and repeated calls. |
+| C | Full WBGT and invalid-weather corpora, thresholds, the Singapore day/night, solver failure and invalid-year fixtures, and both `esat` phases | JS matches the raw WASM finite bits and nonfinite classes. Scalar and batch order and skip flags agree. Allocation tests exercise growth, cleanup, independent heaps, repeated calls and growth during a nested call. |
 | D | Fresh tarball installs, TypeScript NodeNext/Bundler, Vite production and module workers | Node 22/24, Chromium, Firefox and WebKit smoke tests. Browser initialization uses embedded bytes under `connect-src 'none'`. |
 | E | CTest, Python built wheel/sdist, R package check, SwiftPM consumer and Julia integration | 15 CTest and 21 Python tests, R check, 4 SwiftPM tests, and Julia unit/corpus tests passed. Julia uses its independently released JLL. |
 
@@ -78,16 +78,16 @@ typically ships a separate copy in each entry point. See `package-audit.json`
 for exact sizes and hashes.
 
 On an Intel Core i9-13900HK Linux x86-64 host pinned to CPU 0, one cold
-Node 24.19.0 sample took 1.15 ms to import and 2.26 ms to initialize.
-The Singapore scalar took 5.68 µs per row in JS and 3.58 µs in native C.
+Node 24.23.0 sample took 1.09 ms to import and 2.84 ms to initialize.
+The Singapore scalar took 6.07 µs per row in JS and 3.58 µs in native C.
 JS timings are medians of five warm samples. Native numbers use the existing
 scalar benchmark across the same prefix of the corpus.
 
 | Rows | JS median | JS rows/s | Native rows/s | WASM linear memory |
 |---:|---:|---:|---:|---:|
-| 1,000 | 8.68 ms | 115,154 | 195,928 | 256 KiB |
-| 10,000 | 72.96 ms | 137,059 | 196,613 | 640 KiB |
-| 35,976 | 293.34 ms | 122,642 | 170,837 | 640 KiB |
+| 1,000 | 8.98 ms | 111,365 | 193,054 | 256 KiB |
+| 10,000 | 72.87 ms | 137,233 | 197,219 | 640 KiB |
+| 35,976 | 285.99 ms | 125,796 | 170,902 | 640 KiB |
 
 The WASM instance starts at 128 KiB. Repeat batch tests verified that the
 allocator reuses its heap after growth. The benchmark report gives process

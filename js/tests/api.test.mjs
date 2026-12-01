@@ -67,7 +67,23 @@ test("malformed arguments fail without implicit conversion", async () => {
         assert.throws(() => api.calculate_batch(inputs), TypeError);
     }
     assert.throws(() => api.calculate_batch(new Array(1_000_001)), RangeError);
+    const badLength = new Proxy([], { get: () => -1 });
+    assert.throws(() => api.calculate_batch(badLength), RangeError);
     for (const args of [[273.15, 2], [273.15, "0"], [273.15], ["273.15", 0]]) {
         assert.throws(() => api.esat(...args), TypeError);
     }
+});
+
+test("input getters can trigger a nested calculation that grows WASM memory", async () => {
+    const api = await createLWBGT();
+    const expected = api.calculate(night);
+    const input = {
+        ...night,
+        get latitude_deg_north() {
+            const inner = api.calculate_batch(Array(4096).fill(night));
+            assert.deepEqual(inner.at(-1), expected);
+            return night.latitude_deg_north;
+        },
+    };
+    assert.deepEqual(api.calculate(input), expected);
 });
