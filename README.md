@@ -248,6 +248,12 @@ GCC, Clang/AppleClang, and MinGW GCC are supported. MSVC is available for
 [experimental compatibility testing](docs/ABI.md#platforms-and-bindings)
 with `-DLWBGT_EXPERIMENTAL_MSVC=ON`.
 
+## Request a binding
+
+Need `lwbgt` in another language or runtime? Include the target language or
+runtime and your use case when you
+[open an issue](https://github.com/zyf0717/lwbgt/issues/new).
+
 ## Documentation
 
 See the [documentation index](https://github.com/zyf0717/lwbgt/blob/main/docs/README.md)
