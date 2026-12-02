@@ -4,6 +4,7 @@
 [![CRAN](https://img.shields.io/cran/v/lwbgt.svg)](https://cran.r-project.org/web/packages/lwbgt/index.html)
 [![R-universe](https://zyf0717.r-universe.dev/lwbgt/badges/version)](https://zyf0717.r-universe.dev/lwbgt)
 [![Julia General](https://img.shields.io/badge/Julia-General-9558B2.svg)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
+[![npm](https://img.shields.io/npm/v/lwbgt.svg)](https://www.npmjs.com/package/lwbgt)
 
 `lwbgt` computes outdoor wet bulb globe temperature (WBGT) using the original
 Argonne Liljegren C calculation. One optimized C kernel serves C/FFI,
@@ -41,30 +42,6 @@ Air temperature, humidity, wind speed, and daytime solar radiation have no
 general fallback. See the
 [input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md) for units,
 timestamp conventions, and when these assumptions affect the calculation.
-
-## JavaScript and TypeScript
-
-The first npm release is planned for v1.3.0. Once published, install with
-`npm install lwbgt`.
-
-```ts
-import { createLWBGT, type Input } from 'lwbgt';
-
-const model = await createLWBGT();
-const weather: Input = {
-  year: 2024, month: 4, day: 15, hour: 14, minute: 30,
-  gmt_offset_hours: 8, averaging_minutes: 60, urban: 1,
-  latitude_deg_north: 1.3521, longitude_deg_east: 103.8198,
-  solar_w_m2: 742, pressure_hpa: 1008.4,
-  air_temperature_c: 32.1, relative_humidity_percent: 68,
-  wind_speed_m_s: 2.8, wind_height_m: 10,
-  vertical_temperature_difference_c: -0.4,
-};
-const { status, wbgt_c } = model.calculate(weather);
-```
-
-See the [JS API and module worker example](https://github.com/zyf0717/lwbgt/blob/main/js/README.md) and
-[validation report](https://github.com/zyf0717/lwbgt/blob/main/js/VALIDATION.md).
 
 ## Python
 
@@ -177,6 +154,33 @@ println(esat(273.15; phase=0))
 
 `Input` and `Result` are immutable typed records following the
 [ABI contract](https://github.com/zyf0717/lwbgt/blob/main/docs/ABI.md).
+
+## JavaScript and TypeScript
+
+Install from [npm](https://www.npmjs.com/package/lwbgt).
+
+```sh
+npm install lwbgt
+```
+
+```ts
+import { createLWBGT, type Input } from 'lwbgt';
+
+const model = await createLWBGT();
+const weather: Input = {
+  year: 2024, month: 4, day: 15, hour: 14, minute: 30,
+  gmt_offset_hours: 8, averaging_minutes: 60, urban: 1,
+  latitude_deg_north: 1.3521, longitude_deg_east: 103.8198,
+  solar_w_m2: 742, pressure_hpa: 1008.4,
+  air_temperature_c: 32.1, relative_humidity_percent: 68,
+  wind_speed_m_s: 2.8, wind_height_m: 10,
+  vertical_temperature_difference_c: -0.4,
+};
+const { status, wbgt_c } = model.calculate(weather);
+```
+
+See the [JS API and module worker example](https://github.com/zyf0717/lwbgt/blob/main/js/README.md) and
+[validation report](https://github.com/zyf0717/lwbgt/blob/main/js/VALIDATION.md).
 
 ## SwiftPM
 
