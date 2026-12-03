@@ -27,8 +27,6 @@ keywords = [
   "meteorology",
   "biometeorology",
   "thermal comfort",
-  "WebAssembly",
-  "WASM",
   "scientific computing",
   "FFI",
 ]
