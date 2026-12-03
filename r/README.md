@@ -8,6 +8,10 @@ WBGT C kernel. The same numerical kernel powers the
 [native C](https://github.com/zyf0717/lwbgt#native-c) interfaces.
 Input names and units match the native and Python APIs.
 
+Need `lwbgt` in another language or runtime? Include the target language or
+runtime and your use case when you
+[open an issue](https://github.com/zyf0717/lwbgt/issues/new).
+
 Install from CRAN:
 
 ```r
