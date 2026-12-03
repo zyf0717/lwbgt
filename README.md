@@ -85,7 +85,7 @@ The C equivalent is `lwbgt_calc_batch_ex_v1` with
 
 ### NumPy arrays
 
-Install the optional NumPy extra with `python -m pip install 'lwbgt[numpy]'`.
+Install the NumPy extra with `pip install 'lwbgt[numpy]'`.
 Pass the `Input` fields as named scalars or broadcastable arrays:
 
 ```python
@@ -102,6 +102,12 @@ The structured result array has the broadcast shape and the `Result` fields,
 with `int32` status and `float32` values. Supply integers or booleans within
 the `int32` range for the integer input fields. Units, status codes, failure
 values, and `psychrometric=False` follow the record API.
+[pandas and Polars recipe](docs/INPUTS.md#batch-calculation-from-pandas-or-polars)
+
+On the 35,976-row benchmark, the NumPy API delivered 1.9–2.4× the throughput
+of building `Input` records from the same columns, with 89% lower peak traced
+memory usage.
+[Benchmark details](docs/COMPATIBILITY.md#python-numpy-batch)
 
 ## R
 
