@@ -3,7 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/lwbgt.svg)](https://pypi.org/project/lwbgt/)
 [![CRAN](https://img.shields.io/cran/v/lwbgt.svg)](https://cran.r-project.org/web/packages/lwbgt/index.html)
 [![R-universe](https://zyf0717.r-universe.dev/lwbgt/badges/version)](https://zyf0717.r-universe.dev/lwbgt)
-[![Julia General](https://img.shields.io/badge/Julia-General-9558B2.svg)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
+[![Julia General](https://img.shields.io/badge/dynamic/xml?label=Julia%20General&url=https%3A%2F%2Fdocs.platform.juliahub.com%2FGeneral%2FLWBGT%2Fstable%2Fversion.svg&query=%28%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%20and%20starts-with%28.%2C%27v%27%29%5D%29%5B1%5D%2Ftext%28%29)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
 [![npm](https://img.shields.io/npm/v/lwbgt.svg)](https://www.npmjs.com/package/lwbgt)
 
 `lwbgt` computes outdoor wet bulb globe temperature (WBGT) using the original
