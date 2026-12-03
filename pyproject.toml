@@ -45,6 +45,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+numpy = ["numpy>=1.21.3"]
+
 [project.urls]
 Homepage = "https://github.com/zyf0717/lwbgt"
 Documentation = "https://github.com/zyf0717/lwbgt/blob/main/docs/README.md"

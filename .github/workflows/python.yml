@@ -108,6 +108,12 @@ jobs:
           python -m venv sdist-test
           sdist-test/bin/python -m pip install --no-index sdist-wheel/*.whl
           sdist-test/bin/python -m unittest discover -s tests/python -v
+      - name: Test the NumPy extra
+        run: |
+          wheel=(sdist-wheel/*.whl)
+          sdist-test/bin/python -m pip install "${wheel[0]}[numpy]"
+          sdist-test/bin/python -c 'import lwbgt.numpy'
+          sdist-test/bin/python -m unittest discover -s tests/python -p test_numpy.py -v
       - uses: actions/upload-artifact@v7
         with:
           name: dist-sdist

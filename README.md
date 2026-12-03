@@ -83,6 +83,26 @@ That result field is `-9999`; the remaining fields and status are unchanged.
 The C equivalent is `lwbgt_calc_batch_ex_v1` with
 `LWBGT_SKIP_PSYCHROMETRIC_WET_BULB`; see the ABI contract above.
 
+### NumPy arrays
+
+Install the optional NumPy extra with `python -m pip install 'lwbgt[numpy]'`.
+Pass the `Input` fields as named scalars or broadcastable arrays:
+
+```python
+from dataclasses import asdict
+from lwbgt.numpy import calculate_batch as calculate_array_batch
+
+columns = asdict(weather)
+columns["air_temperature_c"] = [31.0, 32.0, 33.0]
+results = calculate_array_batch(**columns)
+print(results["wbgt_c"], results["status"])
+```
+
+The structured result array has the broadcast shape and the `Result` fields,
+with `int32` status and `float32` values. Supply integers or booleans within
+the `int32` range for the integer input fields. Units, status codes, failure
+values, and `psychrometric=False` follow the record API.
+
 ## R
 
 Install from CRAN:
