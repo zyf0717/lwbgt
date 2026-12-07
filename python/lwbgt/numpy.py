@@ -7,7 +7,7 @@ import ctypes
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from ._ffi import _InputV1, _OutputV1, _run_batch
+from ._ffi import _InputV1, _Kernel, _OutputV1, _run_batch, _validate_options
 
 __all__ = ["calculate_batch"]
 
@@ -17,7 +17,7 @@ _INT32 = np.iinfo(np.int32)
 
 
 def calculate_batch(
-    *, psychrometric: bool = True, **columns: ArrayLike
+    *, psychrometric: bool = True, kernel: _Kernel = "v1", **columns: ArrayLike
 ) -> NDArray[np.void]:
     """Calculate from broadcastable columns named after the fields of ``Input``.
 
@@ -25,8 +25,7 @@ def calculate_batch(
     range. The result is a structured array with the broadcast shape and the
     fields of ``Result``. Status and failure values follow the native ABI.
     """
-    if not isinstance(psychrometric, bool):
-        raise TypeError("psychrometric must be bool")
+    _validate_options(psychrometric, kernel)
 
     expected = _INPUT_DTYPE.fields.keys()
     if columns.keys() != expected:
@@ -61,5 +60,6 @@ def calculate_batch(
             outputs.ctypes.data_as(ctypes.POINTER(_OutputV1)),
             inputs.size,
             psychrometric,
+            kernel,
         )
     return outputs

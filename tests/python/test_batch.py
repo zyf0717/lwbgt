@@ -49,6 +49,24 @@ class BatchTests(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     lwbgt.calculate_batch([], psychrometric=value)
 
+    def test_kernel_selection(self) -> None:
+        row = replace(NIGHT, year=2099, relative_humidity_percent=0)
+        for psychrometric in (True, False):
+            options = {"psychrometric": psychrometric}
+            self.assertEqual(
+                lwbgt.calculate_batch([NIGHT, row], kernel="v1", **options),
+                lwbgt.calculate_batch([NIGHT, row], **options),
+            )
+            result = lwbgt.calculate(row, kernel="v2", **options)
+            self.assertEqual(lwbgt.calculate_batch([row], kernel="v2", **options), [result])
+            self.assertEqual(result.status, 0)
+            self.assertNotEqual(result.natural_wet_bulb_c, -9999)
+            self.assertEqual(result.psychrometric_wet_bulb_c == -9999, not psychrometric)
+        self.assertEqual(lwbgt.calculate(row).status, -1)
+        self.assertEqual(lwbgt.calculate_batch([], kernel="v2"), [])
+        with self.assertRaisesRegex(ValueError, "kernel"):
+            lwbgt.calculate_batch([], kernel="v3")
+
     def test_one_record_batch_matches_scalar(self) -> None:
         self.assertEqual(
             lwbgt.calculate_batch([SINGAPORE]), [lwbgt.calculate(SINGAPORE)]
