@@ -12,7 +12,7 @@ Python, R, Julia, SwiftPM, and JavaScript through WebAssembly.
 
 ## Compatibility and performance
 
-**Version: v1.3.0.** Reference comparisons reproduce WBGT and its component
+**Version: v1.4.0.** Reference comparisons reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
 The v1 calculation remains the default throughout 1.x; future numerical
 revisions will use explicit versioned APIs while preserving v1. See the

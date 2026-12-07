@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #define LWBGT_VERSION_MAJOR 1
-#define LWBGT_VERSION_MINOR 3
+#define LWBGT_VERSION_MINOR 4
 #define LWBGT_VERSION_PATCH 0
 #define LWBGT_FFI_ABI_VERSION 1
 

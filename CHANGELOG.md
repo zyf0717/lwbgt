@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v1.4.0
+
+- Add the optional `lwbgt[numpy]` extra and `lwbgt.numpy.calculate_batch()`.
+  The array API accepts broadcastable columns and returns a structured array
+  through the existing v1 batch ABI.
+- Document NumPy throughput and peak memory benchmarks, and add examples
+  that calculate WBGT from pandas and Polars data frames.
+- Improve package discovery metadata and documentation for Python, R, and npm.
+
 ## v1.3.0 — 2026-12-01
 
 - Add an ESM JavaScript and TypeScript binding with embedded WebAssembly for
