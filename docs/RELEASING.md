@@ -11,7 +11,7 @@ The Julia binding [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl) and its
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native/Swift, Python, R and WebAssembly/npm checks |
 | [Release](../.github/workflows/release.yml) | Annotated `v*` tag push | Build/test packages, verify TestPyPI installation, and publish |
-| [npm release](../.github/workflows/npm-release.yml) | Manual dispatch on an approved annotated tag | Validate the npm tarball and publish it in a separate approved run |
+| [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate the npm tarball and publish it after approval in the same run |
 
 Direct pushes to `main` do not trigger validation. See
 [Contributing](../CONTRIBUTING.md#ci) for PR events and manual branch selection.
@@ -61,15 +61,16 @@ Correct defective releases with a new version; never replace published artifacts
 
 ## npm release
 
-npm validation and publishing use separate dispatches of
-`npm-release.yml` on the same annotated tag. Both release workflows
-publish artifacts that CI has already tested and use OIDC Trusted Publishing.
-Python verifies the artifacts on TestPyPI before publishing to PyPI. npm
-verifies the packed archive in clean consumers before publishing it to npm.
+Pushing the annotated release tag starts `npm-release.yml` alongside the
+Python release workflow. npm validation tests the packed archive in clean
+consumers. Once validation passes, the publish job waits for approval in the
+`npm` environment and then publishes the same run's tarball through OIDC.
+Manual runs on a tag validate by default. Select `publish` to queue
+publication for approval after that run's validation.
 
-1. Dispatch `npm-release.yml` on the approved tag with the validation run ID
-   empty. After all jobs pass, download the `npm-tarball` artifact and verify
-   `SHA256SUMS`. The browser and Node jobs install that archive.
+1. After validation passes, download the `npm-tarball` artifact from the
+   release run and verify `SHA256SUMS`. The browser and Node jobs install
+   that archive.
 2. For a first release, authenticate interactively to
    `https://registry.npmjs.org` with a maintainer account with 2FA.
    Verify the account with `npm whoami` and the name with `npm view lwbgt`.
@@ -91,10 +92,9 @@ verifies the packed archive in clean consumers before publishing it to npm.
    pause for maintainer review of first-release provenance. npm currently
    requires the first successful trusted publish within two days of setup.
    [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
-4. Dispatch the workflow again on the same tag with the successful
-   validation run ID and approve the protected environment. It verifies the
-   source SHA, owner, repository URL, new version and SHA-256, then publishes
-   the earlier tarball with OIDC and provenance. It downloads and compares
+4. Approve the `npm` deployment in the release run. The publish job verifies
+   the owner, repository URL, new version and SHA-256, then publishes the
+   validated tarball with OIDC and provenance. It downloads and compares
    the registry tarball, verifies npm signatures and provenance, and runs
    both Node smoke tests from `npm install lwbgt`.
    [npm provenance](https://docs.npmjs.com/generating-provenance-statements/)
