@@ -4,3 +4,5 @@ EXPORTS
     esat
     lwbgt_calc_batch_v1
     lwbgt_calc_batch_ex_v1
+    calc_wbgt_v2
+    lwbgt_calc_batch_ex_v2

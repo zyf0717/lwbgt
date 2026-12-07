@@ -29,11 +29,16 @@ LWBGT_ASSERT_OFFSET(lwbgt_output_v1, natural_wet_bulb_c, 12);
 LWBGT_ASSERT_OFFSET(lwbgt_output_v1, psychrometric_wet_bulb_c, 16);
 LWBGT_ASSERT_OFFSET(lwbgt_output_v1, wbgt_c, 20);
 
-int lwbgt_calc_batch_ex_v1(
+typedef int (*scalar_solver)(int, int, int, int, int, int, int, double, double,
+                             double, double, double, double, double, double, double, int,
+                             float *, float *, float *, float *, float *);
+
+static int calc_batch(
     const lwbgt_input_v1 *inputs,
     lwbgt_output_v1 *outputs,
     size_t count,
-    uint32_t flags
+    uint32_t flags,
+    scalar_solver solve
 )
 {
     size_t index;
@@ -49,7 +54,7 @@ int lwbgt_calc_batch_ex_v1(
 
         output->estimated_wind_speed_m_s = (float)input->wind_speed_m_s;
         output->psychrometric_wet_bulb_c = -9999.0f;
-        output->status = calc_wbgt(
+        output->status = solve(
             input->year,
             input->month,
             input->day,
@@ -77,6 +82,20 @@ int lwbgt_calc_batch_ex_v1(
     }
 
     return LWBGT_BATCH_OK;
+}
+
+int lwbgt_calc_batch_ex_v1(
+    const lwbgt_input_v1 *inputs, lwbgt_output_v1 *outputs, size_t count, uint32_t flags
+)
+{
+    return calc_batch(inputs, outputs, count, flags, calc_wbgt);
+}
+
+int lwbgt_calc_batch_ex_v2(
+    const lwbgt_input_v1 *inputs, lwbgt_output_v1 *outputs, size_t count, uint32_t flags
+)
+{
+    return calc_batch(inputs, outputs, count, flags, calc_wbgt_v2);
 }
 
 int lwbgt_calc_batch_v1(

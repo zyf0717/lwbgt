@@ -30,8 +30,7 @@ typedef struct lwbgt_input_v1 {
     double relative_humidity_percent;
     double wind_speed_m_s;
     double wind_height_m;
-    /* Upper minus lower, deg C; its sign is used only for rural nighttime wind
-     * scaling below 2.5 m/s. */
+    /* Upper minus lower, deg C. See the selected kernel’s wind scaling rules. */
     double vertical_temperature_difference_c;
 } lwbgt_input_v1;
 
@@ -81,6 +80,36 @@ int calc_wbgt(
     float *wbgt_c
 );
 
+/* Opt-in corrected kernel. Local dates and centered UTC instants must be in
+ * 1950–2099. Solar-position accuracy for 2050–2099 is unvalidated. */
+int calc_wbgt_v2(
+    int year,
+    int month,
+    int day,
+    int hour,
+    int minute,
+    int gmt,
+    int averaging_minutes,
+    double latitude_deg_north,
+    double longitude_deg_east,
+    double solar_w_m2,
+    double pressure_hpa,
+    double air_temperature_c,
+    double relative_humidity_percent,
+    double wind_speed_m_s,
+    double wind_height_m,
+    /* Upper minus lower, deg C; its sign can affect rural nighttime scaling
+     * below 2.5 m/s and urban nighttime scaling from 2.0 to below 2.5 m/s. */
+    double vertical_temperature_difference_c,
+    int urban,
+    float *estimated_wind_speed_m_s,
+    float *globe_temperature_c,
+    float *natural_wet_bulb_c,
+    /* NULL skips the psychrometric wet-bulb calculation. */
+    float *psychrometric_wet_bulb_c,
+    float *wbgt_c
+);
+
 float esat(double temperature_k, int phase);
 
 /* Solver status is written per output; the return value reports call validity. */
@@ -93,6 +122,14 @@ int lwbgt_calc_batch_v1(
 /* flags == 0 calculates every output. Skipped psychrometric outputs are -9999.
  * Unknown flags return LWBGT_BATCH_INVALID_ARGUMENT without modifying outputs. */
 int lwbgt_calc_batch_ex_v1(
+    const lwbgt_input_v1 *inputs,
+    lwbgt_output_v1 *outputs,
+    size_t count,
+    uint32_t flags
+);
+
+/* Opt-in v2 calculation with the same record layout and flags. */
+int lwbgt_calc_batch_ex_v2(
     const lwbgt_input_v1 *inputs,
     lwbgt_output_v1 *outputs,
     size_t count,

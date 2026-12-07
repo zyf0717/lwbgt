@@ -69,6 +69,24 @@ final class CLWBGTConsumerTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<lwbgt_output_v1>.size, 24)
     }
 
+    func testV2ZeroHumidity() {
+        var input = lwbgt_input_v1()
+        input.year = 2024
+        input.month = 3
+        input.day = 20
+        input.latitude_deg_north = 45
+        input.pressure_hpa = 1013.25
+        input.air_temperature_c = 30
+        input.wind_speed_m_s = 2
+        input.wind_height_m = 2
+        var result = lwbgt_output_v1()
+        XCTAssertEqual(lwbgt_calc_batch_ex_v1(&input, &result, 1, 0), 0)
+        XCTAssertEqual(result.status, -1)
+        XCTAssertEqual(lwbgt_calc_batch_ex_v2(&input, &result, 1, 0), 0)
+        XCTAssertEqual(result.status, 0)
+        XCTAssertEqual(result.wbgt_c, 13.48387, accuracy: 0.001)
+    }
+
     func testBatchAndEsat() {
         var input = lwbgt_input_v1()
         input.year = 2024
