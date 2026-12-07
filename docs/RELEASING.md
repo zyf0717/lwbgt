@@ -124,7 +124,7 @@ publication for approval after that run's validation.
    for an existing version goes directly to registry verification. In both
    cases, the job compares the published tarball byte-for-byte, verifies npm
    signatures and provenance, and runs both Node smoke tests from
-   `npm install lwbgt`.
+   an install pinned to the published version.
    [npm provenance](https://docs.npmjs.com/generating-provenance-statements/)
 5. The workflow publishes synchronized stable releases to `latest`. For
    a separately approved prerelease, use `next` and promote only after
