@@ -10,7 +10,7 @@ The Julia binding [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl) and its
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native/Swift, Python, R and WebAssembly/npm checks |
-| [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push | Build and test release artifacts, verify TestPyPI installation, and publish to PyPI after approval |
+| [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push; manual dispatch on `main` | Publish on tag pushes and check Trusted Publishing on manual runs |
 | [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate and publish the npm tarball after approval |
 | [GitHub Release](../.github/workflows/release.yml) | Registry workflows complete; manual dispatch on `main` | Publish the GitHub Release once both registries succeed for the same tag and commit |
 
@@ -75,6 +75,11 @@ Keep the required reviewers on the GitHub `pypi` environment. After the first
 successful publish through `pypi-release.yml` on each index, remove the old
 `release.yml` registration from that index.
 [PyPI Trusted Publishing guide](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+
+Before tagging, use **Actions → PyPI release → Run workflow** on `main` to
+check both registrations. Approve the `pypi` environment when prompted.
+Each job exchanges its GitHub identity for a short-lived token and discards
+it. Manual runs skip release builds and uploads.
 
 - Point R-universe to this repository with `subdir: "r"` and `branch: "*release"`.
 - Keep the default token read-only; publication requests write access only for

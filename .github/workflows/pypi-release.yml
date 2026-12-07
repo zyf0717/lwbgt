@@ -4,14 +4,48 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  check-publisher:
+    name: Check Trusted Publishing (${{ matrix.environment }})
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'zyf0717/lwbgt' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: testpypi
+            index: https://test.pypi.org
+          - environment: pypi
+            index: https://pypi.org
+    environment: ${{ matrix.environment }}
+    permissions:
+      id-token: write
+    steps:
+      - name: Verify the OIDC token exchange
+        shell: bash
+        env:
+          OIDC_AUDIENCE: ${{ matrix.environment }}
+          INDEX_URL: ${{ matrix.index }}
+        run: |
+          oidc_token=$(curl -fsS --max-time 30 \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$OIDC_AUDIENCE" |
+            jq -er '.value | strings | select(length > 0)')
+
+          jq -cn --arg token "$oidc_token" '{token: $token}' |
+            curl -fsS --max-time 30 -H 'Content-Type: application/json' \
+              --data-binary @- "$INDEX_URL/_/oidc/mint-token" |
+            jq -e '.token | type == "string" and length > 0' >/dev/null
+          printf '%s accepted the Trusted Publisher identity.\n' "$INDEX_URL"
+
   release-tag:
     name: Verify annotated tag and version
-    if: github.repository == 'zyf0717/lwbgt'
+    if: github.event_name == 'push' && github.repository == 'zyf0717/lwbgt'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
