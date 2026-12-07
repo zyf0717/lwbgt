@@ -18,8 +18,8 @@ The native, Python, and Julia APIs do not convert units or supply defaults;
 
 Install with `python -m pip install lwbgt`, create an `Input`, and call
 `calculate` or `calculate_batch`. The batch function submits all records in
-one serial native call. The API accepts records, not NumPy, pandas, or xarray
-objects; adapt those in your application. See the [Python example](../README.md#python).
+one serial native call. The optional [NumPy interface](../README.md#numpy-arrays)
+accepts broadcastable arrays and returns a structured array.
 
 ## How do I use Julia?
 

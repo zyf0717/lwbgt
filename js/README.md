@@ -1,10 +1,12 @@
-# lwbgt for JavaScript and TypeScript
+# lwbgt — Outdoor WBGT calculator for JavaScript and TypeScript
 
-`lwbgt` computes outdoor wet-bulb globe temperature with the Liljegren
-C kernel compiled to WebAssembly. It ships TypeScript declarations and has
-zero runtime npm dependencies.
+`lwbgt` calculates outdoor wet bulb globe temperature (WBGT), an environmental
+heat stress index, from weather observations. The npm package runs the
+Liljegren model in Node.js and modern browsers using a C kernel compiled to
+WebAssembly (WASM). It ships TypeScript declarations and has zero runtime
+dependencies.
 
-## Install and calculate
+## Install and calculate WBGT
 
 ```sh
 npm install lwbgt
@@ -31,21 +33,38 @@ const wbgtOnly = lwbgt.calculate(weather, { psychrometric: false });
 ```
 
 `createLWBGT()` asynchronously initializes an independent instance. Reuse it
-for synchronous calculations. The named exports `version` and `abiVersion`
-identify the package and v1 FFI layout.
+for synchronous calls to `calculate()` for one weather record or
+`calculate_batch()` for a series of records. The named exports `version` and
+`abiVersion` identify the package and v1 FFI layout.
 
 ## Inputs and results
 
-All `Input` fields are required. Timestamps use local standard time with an
-integer GMT offset. The kernel centers the interval by half of
-`averaging_minutes`. `esat` takes kelvin and returns hPa for water (`0`) or
-ice (`1`). See the [input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md)
-and [ABI field tables](https://github.com/zyf0717/lwbgt/blob/main/docs/ABI.md)
-for units and conventions.
+All `Input` fields are required. Weather inputs include air temperature (°C),
+relative humidity (%), wind speed (m/s) and measurement height (m), solar
+radiation (W/m²), station pressure (hPa), and vertical temperature difference
+(°C). Also supply the observation's date and time, latitude and longitude,
+averaging interval, and urban or rural setting.
 
-Each calculation returns fresh records with the native status and five
-binary32 outputs. Status `0` means WBGT converged. Status `-1` can still
-include valid components. Solar rejection, including unsupported years,
+Timestamps use local standard time with an integer GMT offset. The kernel
+centers the interval by half of `averaging_minutes`. `esat()` takes kelvin
+and returns saturation vapor pressure in hPa over water (`0`) or ice (`1`).
+For units and conventions, see the
+[input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md) and
+[ABI field tables](https://github.com/zyf0717/lwbgt/blob/main/docs/ABI.md).
+
+Each calculation returns fresh records with the native `status` and five
+binary32 outputs.
+
+| `Result` field | Meaning | Unit |
+|---|---|---|
+| `wbgt_c` | Outdoor wet bulb globe temperature (WBGT) | °C |
+| `globe_temperature_c` | Globe temperature | °C |
+| `natural_wet_bulb_c` | Natural wet bulb temperature | °C |
+| `psychrometric_wet_bulb_c` | Psychrometric wet bulb temperature | °C |
+| `estimated_wind_speed_m_s` | Estimated wind speed at 2 m | m/s |
+
+Status `0` means WBGT converged. Status `-1` can still include valid
+components. Solar rejection, including unsupported years,
 sets all five outputs to `-9999`. The independent psychrometric solve can
 return `-9999` even with status `0`. Set `psychrometric: false` to skip it.
 

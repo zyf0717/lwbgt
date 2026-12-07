@@ -1,12 +1,15 @@
 name: npm release
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
-      validation_run_id:
-        description: Successful validation run for this tag. Leave empty to test and pack without publishing.
-        type: string
-        required: false
+      publish:
+        description: Queue npm publication for approval after validation.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,24 +38,21 @@ jobs:
           python3 tests/check_versions.py --npm
 
   validate:
-    if: inputs.validation_run_id == ''
     needs: release-tag
     uses: ./.github/workflows/wasm.yml
 
   publish:
     name: Publish the tested archive through npm OIDC
-    if: inputs.validation_run_id != ''
-    needs: release-tag
+    if: github.event_name == 'push' || inputs.publish
+    needs: validate
     runs-on: ubuntu-24.04
     environment:
       name: npm
       url: https://www.npmjs.com/package/lwbgt
     permissions:
-      actions: read
       contents: read
       id-token: write
     env:
-      RUN_ID: ${{ inputs.validation_run_id }}
       NPM_OWNER: ${{ vars.NPM_EXPECTED_OWNER }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -61,26 +61,14 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.23.0'
-      - name: Require successful validation on this exact release ref
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          test -n "$NPM_OWNER"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
-            jq -e --arg ref "$GITHUB_REF_NAME" --arg sha "$(git rev-parse HEAD)" \
-              '.path == ".github/workflows/npm-release.yml" and
-               .event == "workflow_dispatch" and .head_branch == $ref and
-               .head_sha == $sha and .conclusion == "success"'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: npm-tarball
           path: npm-tarball
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.validation_run_id }}
       - name: Check archive, ownership and version
         working-directory: npm-tarball
         run: |
+          test -n "$NPM_OWNER"
           sha256sum --check SHA256SUMS
           version="${GITHUB_REF_NAME#v}"
           tar -xOf "lwbgt-$version.tgz" package/package.json |

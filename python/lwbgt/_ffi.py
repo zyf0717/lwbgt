@@ -116,6 +116,16 @@ def _as_result(output: _OutputV1) -> Result:
     return Result(*(getattr(output, name) for name, _ in _OutputV1._fields_))
 
 
+def _run_batch(inputs: Any, outputs: Any, count: int, psychrometric: bool) -> None:
+    status = _library().lwbgt_calc_batch_ex_v1(
+        inputs, outputs, count, 0 if psychrometric else 1
+    )
+    if status != 0:
+        raise RuntimeError(
+            f"lwbgt_calc_batch_ex_v1 rejected a valid wrapper call: {status}"
+        )
+
+
 def calculate(record: Input, *, psychrometric: bool = True) -> Result:
     """Calculate one record; disabling psychrometric wet-bulb returns -9999 for it."""
 
@@ -123,16 +133,9 @@ def calculate(record: Input, *, psychrometric: bool = True) -> Result:
         raise TypeError("psychrometric must be bool")
     native_input = _as_native(record)
     native_output = _OutputV1()
-    status = _library().lwbgt_calc_batch_ex_v1(
-        ctypes.byref(native_input),
-        ctypes.byref(native_output),
-        1,
-        0 if psychrometric else 1,
+    _run_batch(
+        ctypes.byref(native_input), ctypes.byref(native_output), 1, psychrometric
     )
-    if status != 0:
-        raise RuntimeError(
-            f"lwbgt_calc_batch_ex_v1 rejected a valid wrapper call: {status}"
-        )
     return _as_result(native_output)
 
 
@@ -149,13 +152,7 @@ def calculate_batch(
     count = len(native_records)
     inputs = (_InputV1 * count)(*native_records)
     outputs = (_OutputV1 * count)()
-    status = _library().lwbgt_calc_batch_ex_v1(
-        inputs, outputs, count, 0 if psychrometric else 1
-    )
-    if status != 0:
-        raise RuntimeError(
-            f"lwbgt_calc_batch_ex_v1 rejected a valid wrapper call: {status}"
-        )
+    _run_batch(inputs, outputs, count, psychrometric)
     return [_as_result(output) for output in outputs]
 
 

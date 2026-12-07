@@ -1,3 +1,9 @@
+# lwbgt 1.4.0
+
+- Synchronize with the shared release that introduces the optional Python
+  NumPy batch API.
+- Improve package discovery metadata and documentation links.
+
 # lwbgt 1.3.0
 
 - Synchronize with the shared release, which adds the JavaScript and TypeScript

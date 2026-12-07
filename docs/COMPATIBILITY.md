@@ -51,3 +51,27 @@ observed weather.
 
 [benchmarks/README.md](../benchmarks/README.md) records the method and results.
 [ABI.md](ABI.md) defines the public layouts, symbols, and API guarantees.
+
+### Python NumPy batch
+
+Both Python batch APIs were timed from the same preloaded NumPy columns for
+the 35,976-row synthetic corpus. The record API timing includes building
+`Input` records and returning `Result` objects. The NumPy API timing includes
+packing the columns and returning a structured array. Each path makes one
+call to the same C batch function. Status and all five numeric outputs matched
+bit for bit in both modes. [Benchmark corpus](../tests/BASELINE.md)
+
+Times are medians of five runs per path and mode on Linux x86-64, pinned to
+CPU 0 of an Intel Core i9-13900HK, with CPython 3.14.7, NumPy 2.5.5, and a
+GCC 15.2.0 build.
+
+| Psychrometric wet-bulb | Record API | NumPy API | Speedup |
+|---|---:|---:|---:|
+| Enabled | 401.2 ms | 212.6 ms | 1.89× |
+| Skipped | 321.2 ms | 135.6 ms | 2.37× |
+
+Peak traced memory fell from 40.1 MiB with the record API to 4.4 MiB with
+the NumPy API, an 89% reduction in both modes. These are medians of three
+`tracemalloc` runs per path and mode, measured after loading the input
+columns and warming up each path. The results were still live when the
+peak was read.

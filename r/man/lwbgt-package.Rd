@@ -2,7 +2,7 @@
 \alias{lwbgt-package}
 \alias{lwbgt}
 \docType{package}
-\title{Reference-Compatible Outdoor Wet Bulb Globe Temperature}
+\title{Reference-Compatible Outdoor Wet Bulb Globe Temperature (WBGT)}
 \description{
 Dependency-free, vectorized access to the Liljegren outdoor wet bulb globe
 temperature numerical model.

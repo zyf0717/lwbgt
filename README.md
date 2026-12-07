@@ -3,7 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/lwbgt.svg)](https://pypi.org/project/lwbgt/)
 [![CRAN](https://img.shields.io/cran/v/lwbgt.svg)](https://cran.r-project.org/web/packages/lwbgt/index.html)
 [![R-universe](https://zyf0717.r-universe.dev/lwbgt/badges/version)](https://zyf0717.r-universe.dev/lwbgt)
-[![Julia General](https://img.shields.io/badge/Julia-General-9558B2.svg)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
+[![Julia General](https://img.shields.io/badge/dynamic/xml?label=Julia%20General&url=https%3A%2F%2Fdocs.platform.juliahub.com%2FGeneral%2FLWBGT%2Fstable%2Fversion.svg&query=%28%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%20and%20starts-with%28.%2C%27v%27%29%5D%29%5B1%5D%2Ftext%28%29)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
 [![npm](https://img.shields.io/npm/v/lwbgt.svg)](https://www.npmjs.com/package/lwbgt)
 
 `lwbgt` computes outdoor wet bulb globe temperature (WBGT) using the original
@@ -12,7 +12,7 @@ Python, R, Julia, SwiftPM, and JavaScript through WebAssembly.
 
 ## Compatibility and performance
 
-**Version: v1.3.0.** Reference comparisons reproduce WBGT and its component
+**Version: v1.4.0.** Reference comparisons reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
 The v1 calculation remains the default throughout 1.x; future numerical
 revisions will use explicit versioned APIs while preserving v1. See the
@@ -82,6 +82,32 @@ components are needed, use `calculate(weather, psychrometric=False)` or
 That result field is `-9999`; the remaining fields and status are unchanged.
 The C equivalent is `lwbgt_calc_batch_ex_v1` with
 `LWBGT_SKIP_PSYCHROMETRIC_WET_BULB`; see the ABI contract above.
+
+### NumPy arrays
+
+Install the NumPy extra with `pip install 'lwbgt[numpy]'`.
+Pass the `Input` fields as named scalars or broadcastable arrays:
+
+```python
+from dataclasses import asdict
+from lwbgt.numpy import calculate_batch as calculate_array_batch
+
+columns = asdict(weather)
+columns["air_temperature_c"] = [31.0, 32.0, 33.0]
+results = calculate_array_batch(**columns)
+print(results["wbgt_c"], results["status"])
+```
+
+The structured result array has the broadcast shape and the `Result` fields,
+with `int32` status and `float32` values. Supply integers or booleans within
+the `int32` range for the integer input fields. Units, status codes, failure
+values, and `psychrometric=False` follow the record API.
+[pandas and Polars recipe](docs/INPUTS.md#batch-calculation-from-pandas-or-polars)
+
+On the 35,976-row benchmark, the NumPy API delivered 1.9–2.4× the throughput
+of building `Input` records from the same columns, with 89% lower peak traced
+memory usage.
+[Benchmark details](docs/COMPATIBILITY.md#python-numpy-batch)
 
 ## R
 
@@ -247,6 +273,12 @@ metadata, and `pkg-config` metadata. CMake consumers can select
 GCC, Clang/AppleClang, and MinGW GCC are supported. MSVC is available for
 [experimental compatibility testing](docs/ABI.md#platforms-and-bindings)
 with `-DLWBGT_EXPERIMENTAL_MSVC=ON`.
+
+## Request a binding
+
+Need `lwbgt` in another language or runtime? Include the target language or
+runtime and your use case when you
+[open an issue](https://github.com/zyf0717/lwbgt/issues/new).
 
 ## Documentation
 

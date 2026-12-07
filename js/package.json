@@ -1,6 +1,6 @@
 {
   "name": "lwbgt",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Liljegren outdoor wet-bulb globe temperature (WBGT) from the lwbgt C kernel compiled to WebAssembly",
   "type": "module",
   "exports": {
@@ -18,7 +18,22 @@
   "repository": {"type": "git", "url": "git+https://github.com/zyf0717/lwbgt.git", "directory": "js"},
   "homepage": "https://github.com/zyf0717/lwbgt/tree/main/js",
   "license": "SEE LICENSE IN LICENSE",
-  "keywords": ["WBGT", "Liljegren", "wet-bulb-globe-temperature", "meteorology", "biometeorology", "webassembly"],
+  "keywords": [
+    "wbgt",
+    "wet-bulb-globe-temperature",
+    "wet-bulb-temperature",
+    "heat-stress",
+    "heat-strain",
+    "occupational-heat-stress",
+    "occupational-safety",
+    "meteorology",
+    "biometeorology",
+    "thermal-comfort",
+    "webassembly",
+    "wasm",
+    "scientific-computing",
+    "liljegren"
+  ],
   "scripts": {
     "build": "bash scripts/build-wasm.sh && python3 scripts/prepare-package.py && tsc",
     "test": "node --test tests/abi.test.mjs tests/api.test.mjs"
