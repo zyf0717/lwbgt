@@ -89,5 +89,5 @@ jobs:
           npm version --json | jq -e '.npm | split(".") | map(tonumber) >= [11,5,1]'
           npm publish "./lwbgt-${GITHUB_REF_NAME#v}.tgz" --ignore-scripts \
             --registry https://registry.npmjs.org --access public --tag latest --provenance
-      - name: Verify registry identity, provenance and installation
+      - name: Verify registry tarball and installation
         run: bash js/scripts/verify-registry.sh "npm-tarball/lwbgt-${GITHUB_REF_NAME#v}.tgz"

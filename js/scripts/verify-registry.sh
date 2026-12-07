@@ -5,37 +5,22 @@ cd "$(dirname "$0")/../.."
 tarball=$(realpath "${1:?expected tested tarball}")
 version=$(node -p "require('./js/package.json').version")
 package="lwbgt@$version"
-export LWBGT_EXPECTED_VERSION=$version
 registry=https://registry.npmjs.org
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cp js/tests/consumer/{node.mjs,node.cjs,verify.mjs} js/tests/fixtures.json "$work"
-printf '{"name":"lwbgt-registry-smoke","private":true,"type":"module"}\n' > "$work/package.json"
 
-# Allow the exact version to become available for download after publishing.
+# The download can lag behind a successful upload.
 timeout=360
 deadline=$((SECONDS + timeout))
-until npm view "$package" repository dist --json --registry "$registry" --prefer-online \
-    --fetch-retries=0 --fetch-timeout=10000 > "$work/registry.json" &&
-    [[ -s "$work/registry.json" ]]; do
+until npm pack "$package" --pack-destination "$work" --ignore-scripts --registry "$registry" \
+    --prefer-online --fetch-retries=0 --fetch-timeout=10000; do
     if (( SECONDS >= deadline )); then
-        printf 'Registry metadata for %s was unavailable after %ss\n' "$package" "$timeout" >&2
+        printf 'Could not download %s from npm after %ss\n' "$package" "$timeout" >&2
         exit 1
     fi
     sleep 10
 done
-node - "$work/registry.json" <<'JS'
-const assert = require("node:assert/strict");
-const { repository, dist } = require(process.argv[2]);
-assert.equal(repository.url, "git+https://github.com/zyf0717/lwbgt.git");
-assert.match(dist.attestations.provenance.predicateType, /^https:\/\/slsa\.dev\/provenance\//);
-JS
-(
-    cd "$work"
-    npm pack "$package" --ignore-scripts --registry "$registry" --prefer-online
-    cmp "lwbgt-$version.tgz" "$tarball"
-    npm install "$package" --registry "$registry" --prefer-online --no-audit --no-fund
-    npm audit signatures --registry "$registry"
-    node node.mjs
-    node node.cjs
-)
+
+download="$work/lwbgt-$version.tgz"
+cmp "$download" "$tarball"
+bash js/scripts/consumer.sh "$download"
