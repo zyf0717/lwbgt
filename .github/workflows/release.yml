@@ -1,191 +1,118 @@
-name: Release
+name: GitHub Release
+run-name: GitHub Release ${{ github.event.workflow_run.head_branch || inputs.tag }}
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_run:
+    workflows: [PyPI release, npm release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated release tag, for example v1.5.0.
+        type: string
+        required: true
 
-permissions:
-  contents: read
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: github-release-${{ github.event.workflow_run.head_branch || inputs.tag }}
+  cancel-in-progress: false
 
 jobs:
-  release-tag:
-    name: Verify annotated release tag
+  registry-runs:
+    name: Find successful registry publications
+    if: >-
+      github.repository == 'zyf0717/lwbgt' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        startsWith(github.event.workflow_run.head_branch, 'v')) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - name: Require an annotated tag object
-        run: test "$(git cat-file -t "$GITHUB_REF_NAME")" = tag
-
-  native:
-    needs: release-tag
-    uses: ./.github/workflows/native.yml
-
-  artifacts:
-    needs: release-tag
-    uses: ./.github/workflows/python.yml
-
-  r-artifact:
-    needs: release-tag
-    uses: ./.github/workflows/r.yml
-
-  testpypi-publish:
-    name: Publish verified artifacts to TestPyPI
-    needs: [native, artifacts, r-artifact]
-    runs-on: ubuntu-24.04
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/project/lwbgt/
     permissions:
+      actions: read
       contents: read
-      id-token: write
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      tag-object: ${{ steps.find.outputs.tag-object }}
+      pypi-run: ${{ steps.find.outputs.pypi-run }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          pattern: dist-*
-          path: dist
-          merge-multiple: true
-      - name: Require the complete release matrix
-        run: |
-          test "$(find dist -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 5
-          test "$(find dist -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 1
-      - name: Publish through TestPyPI Trusted Publishing
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          repository-url: https://test.pypi.org/legacy/
-
-  testpypi-smoke:
-    name: Verify TestPyPI artifact identity and installation
-    needs: testpypi-publish
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.10'
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: dist-*
-          path: dist
-          merge-multiple: true
-      - name: Download the release wheel from TestPyPI
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          mkdir testpypi
-          for attempt in $(seq 1 12); do
-            if python -m pip download \
-              --index-url https://test.pypi.org/simple/ \
-              --only-binary=:all: --no-cache-dir --no-deps \
-              --dest testpypi "lwbgt==$version"; then
-              break
-            fi
-            if test "$attempt" -eq 12; then
-              exit 1
-            fi
-            sleep 10
-          done
-      - name: Match the complete tested artifact set byte-for-byte
-        run: |
-          python - <<'PY'
-          import hashlib
-          import json
-          import os
-          import time
-          from pathlib import Path
-          from urllib.request import urlopen
-
-          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
-          expected = {
-              path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-              for path in Path("dist").iterdir()
-              if path.is_file()
-          }
-          release_url = f"https://test.pypi.org/pypi/lwbgt/{version}/json"
-          published = {}
-          for attempt in range(12):
-              try:
-                  with urlopen(release_url) as response:
-                      release = json.load(response)
-                  published = {
-                      item["filename"]: item["digests"]["sha256"]
-                      for item in release["urls"]
-                  }
-              except OSError:
-                  published = {}
-              if published == expected:
-                  break
-              if attempt != 11:
-                  time.sleep(10)
-          else:
-              raise SystemExit(
-                  f"TestPyPI release differs: published={published}, expected={expected}"
-              )
-
-          downloaded = list(Path("testpypi").glob("*.whl"))
-          if len(downloaded) != 1:
-              raise SystemExit(f"expected one TestPyPI wheel, got {downloaded}")
-          expected_wheel = Path("dist", downloaded[0].name)
-          if not expected_wheel.is_file():
-              raise SystemExit(f"TestPyPI returned an unexpected artifact: {downloaded[0].name}")
-          actual_hash = hashlib.sha256(downloaded[0].read_bytes()).hexdigest()
-          expected_hash = hashlib.sha256(expected_wheel.read_bytes()).hexdigest()
-          if actual_hash != expected_hash:
-              raise SystemExit(
-                  f"TestPyPI artifact hash mismatch: {actual_hash} != {expected_hash}"
-              )
-          print(f"TestPyPI release identity: {len(expected)} artifacts: ok")
-          print(f"TestPyPI wheel download: {downloaded[0].name}: {actual_hash}")
-          PY
-      - name: Test the wheel retrieved from TestPyPI
-        run: |
-          python -m venv testpypi-test
-          testpypi-test/bin/python -m pip install --no-index testpypi/*.whl
-          testpypi-test/bin/python -m unittest discover -s tests/python -v
-
-  publish:
-    name: Publish verified artifacts to PyPI
-    needs: [artifacts, testpypi-smoke]
-    runs-on: ubuntu-24.04
-    # Required reviewers on this environment approve the job after TestPyPI verification.
-    environment:
-      name: pypi
-      url: https://pypi.org/p/lwbgt
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: dist-*
-          path: dist
-          merge-multiple: true
-      - name: Require the complete release matrix
-        run: |
-          test "$(find dist -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 5
-          test "$(find dist -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 1
-      - name: Publish through PyPI Trusted Publishing
-        uses: pypa/gh-action-pypi-publish@release/v1
+          persist-credentials: false
+      - name: Check both publishers for the exact tag and commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch || inputs.tag }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 .github/scripts/release_runs.py
 
   github-release:
     name: Create GitHub release
-    needs: [publish, r-artifact]
+    needs: registry-runs
+    if: needs.registry-runs.outputs.pypi-run != ''
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.registry-runs.outputs.tag }}
+      TAG_OBJECT: ${{ needs.registry-runs.outputs.tag-object }}
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Check for an existing release
+        id: existing
+        run: |
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft); then
+            if [[ $draft == true ]]; then
+              echo "::error::Inspect the existing draft for $RELEASE_TAG before retrying."
+              exit 1
+            fi
+            echo "GitHub Release $RELEASE_TAG already exists."
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: steps.existing.outputs.published != 'true'
         with:
           pattern: dist-*
           path: dist
           merge-multiple: true
-      - uses: actions/download-artifact@v8
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.registry-runs.outputs.pypi-run }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: steps.existing.outputs.published != 'true'
         with:
           name: r-source
           path: r-dist
-      - name: Create release for the existing annotated tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* r-dist/* --verify-tag --generate-notes
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.registry-runs.outputs.pypi-run }}
+      - name: Publish the release with the verified assets
+        if: steps.existing.outputs.published != 'true'
+        run: |
+          version="${RELEASE_TAG#v}"
+          shopt -s nullglob
+          wheels=(dist/lwbgt-"$version"-*.whl)
+          sdist="dist/lwbgt-$version.tar.gz"
+          r_source="r-dist/lwbgt_$version.tar.gz"
+          python_files=(dist/*)
+          r_files=(r-dist/*)
+          test "${#wheels[@]}" -eq 5
+          test "${#python_files[@]}" -eq 6
+          test "${#r_files[@]}" -eq 1
+          test -s "$sdist"
+          test -s "$r_source"
+
+          current_tag=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq .object.sha)
+          if [[ $current_tag != "$TAG_OBJECT" ]]; then
+            echo "::error::Tag $RELEASE_TAG changed after registry verification."
+            exit 1
+          fi
+
+          notes="[PyPI](https://pypi.org/project/lwbgt/$version/) · [npm](https://www.npmjs.com/package/lwbgt/v/$version)"
+          gh release create "$RELEASE_TAG" "${wheels[@]}" "$sdist" "$r_source" \
+            --verify-tag --generate-notes --notes "$notes"

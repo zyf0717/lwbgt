@@ -10,8 +10,9 @@ The Julia binding [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl) and its
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native/Swift, Python, R and WebAssembly/npm checks |
-| [Release](../.github/workflows/release.yml) | Annotated `v*` tag push | Build/test packages, verify TestPyPI installation, and publish |
-| [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate the npm tarball and publish it after approval in the same run |
+| [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push | Build and test release artifacts, verify TestPyPI installation, and publish to PyPI after approval |
+| [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate and publish the npm tarball after approval |
+| [GitHub Release](../.github/workflows/release.yml) | Registry workflows complete; manual dispatch on `main` | Publish the GitHub Release once both registries succeed for the same tag and commit |
 
 Direct pushes to `main` do not trigger validation. See
 [Contributing](../CONTRIBUTING.md#ci) for PR events and manual branch selection.
@@ -38,23 +39,43 @@ git tag -a "v${release_version}" -m "lwbgt v${release_version}"
 git push origin "v${release_version}"
 ```
 
-The release workflow validates native C/C++ and SwiftPM consumers, builds/tests
-Python and R packages, and publishes Python to TestPyPI only after all checks
-pass. After the TestPyPI hash and installation checks pass, use **Review
-deployments** in the GitHub Actions run to approve the `pypi` environment.
-The workflow then publishes the same Python files to PyPI and attaches the
-Python and R distributions to the GitHub release.
+The tag starts **PyPI release** and **npm release** in parallel. **PyPI release**
+validates native C/C++ and SwiftPM consumers, builds and tests Python and R
+packages, then publishes the Python files to TestPyPI. After its hash and
+installation checks pass, use **Review deployments** to approve the `pypi`
+environment. The workflow then publishes the same files to PyPI. Approve
+the `npm` environment in the separate npm run after its validation passes.
 
-Wait for the entire run to succeed. Check Python/R installation using the
-[README](../README.md), and require a successful R-universe build of the tagged
-commit before announcing its R release. CRAN submission is separate.
+Once both publishers succeed, **GitHub Release** attaches the Python wheels,
+Python source distribution, and R source archive from the successful PyPI
+run. Its release notes link to the corresponding versions on both registries.
+If a publisher fails, rerun its failed jobs so the GitHub Release can proceed.
+To retry GitHub Release creation itself, run **Actions → GitHub Release →
+Run workflow** from `main` with the release tag while its artifacts are
+available. If a prior attempt left a draft, inspect it before retrying.
+
+Check Python/R installation using the [README](../README.md), and require a
+successful R-universe build of the tagged commit before announcing its R
+release. CRAN submission is separate.
 
 Correct defective releases with a new version; never replace published artifacts.
 
 ## Service setup
 
-- Configure PyPI and TestPyPI Trusted Publishing for `release.yml` and its environments.
-- Configure required reviewers on the GitHub `pypi` environment.
+After merging the workflow split and before pushing the next release tag,
+open **Manage → Publishing** for `lwbgt` on each Python index. Add a GitHub
+Actions Trusted Publisher with the following values.
+
+| Index | Owner | Repository | Workflow filename | Environment |
+|---|---|---|---|---|
+| [TestPyPI](https://test.pypi.org/manage/project/lwbgt/settings/publishing/) | `zyf0717` | `lwbgt` | `pypi-release.yml` | `testpypi` |
+| [PyPI](https://pypi.org/manage/project/lwbgt/settings/publishing/) | `zyf0717` | `lwbgt` | `pypi-release.yml` | `pypi` |
+
+Keep the required reviewers on the GitHub `pypi` environment. After the first
+successful publish through `pypi-release.yml` on each index, remove the old
+`release.yml` registration from that index.
+[PyPI Trusted Publishing guide](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+
 - Point R-universe to this repository with `subdir: "r"` and `branch: "*release"`.
 - Keep the default token read-only; publication requests write access only for
   the jobs that need it. Merge decisions remain manual.
@@ -93,10 +114,12 @@ publication for approval after that run's validation.
    requires the first successful trusted publish within two days of setup.
    [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 4. Approve the `npm` deployment in the release run. The publish job verifies
-   the owner, repository URL, new version and SHA-256, then publishes the
-   validated tarball with OIDC and provenance. It downloads and compares
-   the registry tarball, verifies npm signatures and provenance, and runs
-   both Node smoke tests from `npm install lwbgt`.
+   the owner, repository URL, version and SHA-256, then publishes the
+   validated tarball with OIDC and provenance if the version is absent. A retry
+   for an existing version goes directly to registry verification. In both
+   cases, the job compares the published tarball byte-for-byte, verifies npm
+   signatures and provenance, and runs both Node smoke tests from
+   `npm install lwbgt`.
    [npm provenance](https://docs.npmjs.com/generating-provenance-statements/)
 5. The workflow publishes synchronized stable releases to `latest`. For
    a separately approved prerelease, use `next` and promote only after

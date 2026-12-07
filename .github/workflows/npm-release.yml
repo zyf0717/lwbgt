@@ -66,6 +66,7 @@ jobs:
           name: npm-tarball
           path: npm-tarball
       - name: Check archive, ownership and version
+        id: archive
         working-directory: npm-tarball
         run: |
           test -n "$NPM_OWNER"
@@ -77,11 +78,12 @@ jobs:
           npm owner ls lwbgt --registry https://registry.npmjs.org |
             awk '{print $1}' | grep -Fx -- "$NPM_OWNER"
           curl -fsSL -H 'Accept: application/json' https://registry.npmjs.org/lwbgt |
-            jq -e --arg version "$version" '
-              (.versions | has($version) | not) and
-              ((.versions | keys) == ["0.0.0-stage"] or
-               (.versions[.["dist-tags"].latest].repository.url == "git+https://github.com/zyf0717/lwbgt.git"))'
+            jq -er --arg version "$version" '
+              select((.versions | keys) == ["0.0.0-stage"] or
+                .versions[.["dist-tags"].latest].repository.url == "git+https://github.com/zyf0717/lwbgt.git") |
+              .versions | has($version) | "already-published=\(.)"' >> "$GITHUB_OUTPUT"
       - name: Publish exact bytes with provenance
+        if: steps.archive.outputs.already-published == 'false'
         working-directory: npm-tarball
         run: |
           npm version --json | jq -e '.npm | split(".") | map(tonumber) >= [11,5,1]'
