@@ -11,15 +11,17 @@ trap 'rm -rf "$work"' EXIT
 cp js/tests/consumer/{node.mjs,node.cjs,verify.mjs} js/tests/fixtures.json "$work"
 printf '{"name":"lwbgt-registry-smoke","private":true,"type":"module"}\n' > "$work/package.json"
 
-for attempt in {1..12}; do
-    if [[ $(npm view lwbgt version --registry "$registry" --prefer-online) == "$version" ]]; then
-        break
-    fi
-    if [[ $attempt == 12 ]]; then
-        printf 'Expected registry latest lwbgt@%s\n' "$version" >&2
+# Allow the registry metadata cache to expire after publishing.
+timeout=360
+deadline=$((SECONDS + timeout))
+until latest=$(npm view lwbgt version --registry "$registry" --prefer-online \
+    --fetch-retries=0 --fetch-timeout=10000) && [[ $latest == "$version" ]]; do
+    if (( SECONDS >= deadline )); then
+        printf 'Registry latest did not reach lwbgt@%s within %ss (last observed %s)\n' \
+            "$version" "$timeout" "${latest:-no version}" >&2
         exit 1
     fi
-    sleep 5
+    sleep 10
 done
 npm view "lwbgt@$version" repository dist --json --registry "$registry" > "$work/registry.json"
 node - "$work/registry.json" <<'JS'
