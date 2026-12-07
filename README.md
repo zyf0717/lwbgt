@@ -14,7 +14,7 @@ Julia, SwiftPM, and JavaScript through WebAssembly.
 
 **Version: v1.5.0.** Reference comparisons reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
-The v1 calculation is the default throughout 1.x. See the
+The v1 calculation is the default throughout all 1.x versions and releases. See the
 [compatibility policy](https://github.com/zyf0717/lwbgt/blob/main/docs/COMPATIBILITY.md)
 for the scope, documented corrections, and platform limits.
 
