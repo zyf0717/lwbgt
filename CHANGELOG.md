@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.5.0
+
 - Add an opt-in v2 WBGT kernel with Gregorian UTC centering, a corrected
   nighttime wind lookup and latent heat fit, and bracketed temperature solves
   that handle 0% RH. The v1 kernel is the default.

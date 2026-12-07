@@ -1,4 +1,4 @@
-# lwbgt (development)
+# lwbgt 1.5.0
 
 - Add `calculate(input, kernel = "v2")` for the corrected WBGT kernel.
 

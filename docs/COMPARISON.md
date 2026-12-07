@@ -1,12 +1,12 @@
 # lwbgt, pywbgt, and thermofeel
 
-This page compares the documented public scope of `lwbgt` 1.4.0, `pywbgt`
+This page compares the documented public scope of `lwbgt` 1.5.0, `pywbgt`
 3.0.7, and `thermofeel` 2.3.0. Third-party details were checked on 2026-09-22.
 
 | Aspect | lwbgt | pywbgt | thermofeel |
 |---|---|---|---|
 | Scope | Native Liljegren kernel for embedding | Python WBGT workflow with selectable methods | Multiple heat/cold comfort indices |
-| WBGT methods | Preserved Liljegren v1.1 calculation | `liljegren`, `bernard`, `dimiceli`, `dimiceli_nws` | `calculate_wbgt_simple`, `calculate_wbgt`, `calculate_wbgt_liljegren` |
+| WBGT methods | Liljegren-compatible v1 by default, with opt-in corrected v2 | `liljegren`, `bernard`, `dimiceli`, `dimiceli_nws` | `calculate_wbgt_simple`, `calculate_wbgt`, `calculate_wbgt_liljegren` |
 | Interfaces | C ABI, FFI batch, Python with optional NumPy arrays, R, Julia (LWBGT.jl), SwiftPM, JavaScript and TypeScript, CMake, `pkg-config` | Python; arrays and xarray datasets | Python; NumPy-compatible arrays |
 | Units | Explicit required units; caller converts | Pint/MetPy quantities; package converts | Numeric arrays in each function's documented units |
 | Python dependencies | Standard library for the base install, NumPy for the optional array API | NumPy, Numba, MetPy, xarray, Pint, pandas, pvlib | NumPy |
