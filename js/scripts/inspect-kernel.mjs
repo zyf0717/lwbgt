@@ -19,7 +19,7 @@ WebAssembly.instantiate = async (bytes, imports) => {
 try {
     const kernel = await initialize();
     assert.deepEqual(Object.keys(kernel).filter((key) => key.startsWith("_")).sort(),
-        ["_esat", "_free", "_lwbgt_calc_batch_ex_v1", "_malloc"]);
+        ["_esat", "_free", "_lwbgt_calc_batch_ex_v1", "_lwbgt_calc_batch_ex_v2", "_malloc"]);
     assert.deepEqual(report.imports, [{ module: "env", name: "emscripten_resize_heap", kind: "function" }]);
     console.log(JSON.stringify(report));
 } finally {

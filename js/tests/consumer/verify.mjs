@@ -15,4 +15,9 @@ export async function verify(api) {
     const without = model.calculate_batch([fixtures.singapore], { psychrometric: false });
     assert.deepEqual(without, [{ ...result, psychrometric_wet_bulb_c: -9999 }]);
     assert.equal(model.esat(273.15, 0), 6.136545658111572);
+    const dry = { ...fixtures.night, year: 2099, relative_humidity_percent: 0 };
+    const corrected = model.calculate(dry, { kernel: "v2" });
+    assert.equal(corrected.status, 0);
+    assert.notEqual(corrected.natural_wet_bulb_c, -9999);
+    assert.deepEqual(model.calculate_batch([dry], { kernel: "v2" }), [corrected]);
 }

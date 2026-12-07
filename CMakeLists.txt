@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(lwbgt VERSION 1.4.0 LANGUAGES C)
+project(lwbgt VERSION 1.5.0 LANGUAGES C)
 
 include(CTest)
 include(GNUInstallDirs)
@@ -36,8 +36,9 @@ set(LWBGT_LEGACY_OPTIONS
     -Wno-implicit-function-declaration
 )
 
-add_library(lwbgt_core OBJECT src/wbgt.c)
+add_library(lwbgt_core OBJECT src/wbgt.c src/wbgt_v2.c)
 set_target_properties(lwbgt_core PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+target_include_directories(lwbgt_core PRIVATE include)
 target_compile_options(lwbgt_core PRIVATE ${LWBGT_FP_OPTIONS} ${LWBGT_WARNING_OPTIONS})
 set_target_properties(lwbgt_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -165,6 +166,8 @@ if(BUILD_TESTING)
         target_compile_definitions(lwbgt_reference_benchmark PRIVATE LWBGT_REFERENCE)
     endif()
     lwbgt_add_harness(lwbgt_batch_test tests/batch.c lwbgt)
+    lwbgt_add_harness(lwbgt_kernel_v2_test tests/kernel_v2.c lwbgt)
+    add_test(NAME kernel_v2 COMMAND lwbgt_kernel_v2_test)
     add_executable(lwbgt_demo src/wbgt.c)
     target_compile_definitions(lwbgt_demo PRIVATE LWBGT_BUILD_DEMO)
     set_target_properties(lwbgt_demo PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)

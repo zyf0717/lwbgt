@@ -40,7 +40,9 @@ measurements when the corpus changes. Keep the R copies of `wbgt.c` and
 | [Native checks](.github/workflows/native.yml) | Reusable C/C++ and SwiftPM build, numerical, ABI, and installation checks |
 | [Python package](.github/workflows/python.yml) | Reusable wheel, source-distribution, and installed-package checks |
 | [R package](.github/workflows/r.yml) | Reusable compiler/platform and R-release/R-devel package checks |
-| [Release](.github/workflows/release.yml) | Tag-triggered Python/R builds and publication |
+| [PyPI release](.github/workflows/pypi-release.yml) | Tag-triggered release checks, TestPyPI verification, and PyPI publication |
+| [npm release](.github/workflows/npm-release.yml) | Tag-triggered npm validation and publication |
+| [GitHub Release](.github/workflows/release.yml) | Publishes release notes and assets after both registries succeed |
 
 **CI** runs native/Swift, Python, and R checks when a PR targeting `main`
 is opened, updated with new commits, or reopened, and again after it is merged.

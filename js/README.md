@@ -52,6 +52,10 @@ For units and conventions, see the
 [input guide](https://github.com/zyf0717/lwbgt/blob/main/docs/INPUTS.md) and
 [ABI field tables](https://github.com/zyf0717/lwbgt/blob/main/docs/ABI.md).
 
+The calculation options accept `{ kernel: "v2" }` to opt in to the corrected
+kernel. Both the local date and UTC midpoint must be in 1950–2099. Solar-position
+accuracy for 2050–2099 is unvalidated. The default is `"v1"`.
+
 Each calculation returns fresh records with the native `status` and five
 binary32 outputs.
 

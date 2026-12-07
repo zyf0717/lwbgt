@@ -84,3 +84,43 @@ repetitions or record build flags.
 Results depend on hardware, compiler, and workload. See
 [the numerical baseline](../tests/BASELINE.md) for synthetic input coverage
 and comparison limits.
+
+## Opt-in v2 kernel
+
+The same 35,976 rows were packed once into native input records and passed to
+each kernel's extended batch entry point with all outputs enabled. Median
+throughput is from seven single-threaded passes per kernel on CPU 0 of an
+Intel Core i9-13900HK with GCC 15.2.0 and a Linux Release build.
+
+| Kernel | Rows/s | WBGT successes | Psychrometric failures |
+|---|---:|---:|---:|
+| v1 | 136,610 | 32,900 | 2,409 |
+| v2 | 177,128 | 35,947 | 29 |
+
+v2 recovered 3,070 WBGT rows, including all five v1 failures in the seeded
+nominal cohort. It rejected 23 rows that v1 reported as successful. Eight had
+UTC midpoints before 1950, fourteen had ambient vapor pressure at or above
+station pressure, and one had 101% RH.
+
+The difference statistics cover the 32,877 rows where both kernels calculated WBGT.
+
+| Output | Median | Maximum |
+|---|---:|---:|
+| Estimated wind (m/s) | 0 | 3.1234 |
+| Globe (°C) | 0.0122 | 101.9254 |
+| Natural wet bulb (°C) | 0.1364 | 1222.1753 |
+| Psychrometric wet bulb (°C) | 0.0960 | 2042.6667 |
+| WBGT (°C) | 0.0982 | 855.5230 |
+
+The psychrometric comparison includes only rows where both independent solves
+succeeded. The full synthetic stress corpus includes extreme meteorology that
+can yield nonphysical v1 outputs. The largest WBGT difference came from a
+case with a v1 natural wet bulb of 1282 °C and a v2 natural wet bulb of 59.84 °C.
+
+```sh
+cmake -S . -B build/kernel-v2 -DCMAKE_BUILD_TYPE=Release
+cmake --build build/kernel-v2 --parallel
+ctest --test-dir build/kernel-v2 -R '^generate_cases$'
+PYTHONPATH=python python3 benchmarks/compare_kernels.py \
+  ./build/kernel-v2/liblwbgt.so build/kernel-v2/cases.csv
+```

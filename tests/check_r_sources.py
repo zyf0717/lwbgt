@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PAIRS = (
     ("src/wbgt.c", "r/src/wbgt.c"),
+    ("src/wbgt_internal.h", "r/src/wbgt_internal.h"),
+    ("src/wbgt_v2.c", "r/src/wbgt_v2.c"),
     ("include/lwbgt.h", "r/src/lwbgt.h"),
 )
 

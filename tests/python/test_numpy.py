@@ -27,23 +27,27 @@ class NumPyTests(unittest.TestCase):
             for temperature in temperatures
             for year in years
         ]
-        for psychrometric in (True, False):
-            with self.subTest(psychrometric=psychrometric):
-                result = calculate_array_batch(**columns, psychrometric=psychrometric)
-                expected = calculate_batch(records, psychrometric=psychrometric)
-                self.assertEqual(result.shape, (2, 2))
-                self.assertEqual(result["status"].dtype, np.dtype(np.int32))
-                self.assertEqual(result["wbgt_c"].dtype, np.dtype(np.float32))
-                expected_array = np.array(
-                    [astuple(record) for record in expected], dtype=result.dtype
-                )
-                self.assertEqual(result.tobytes(), expected_array.tobytes())
+        for kernel in ("v1", "v2"):
+            for psychrometric in (True, False):
+                with self.subTest(kernel=kernel, psychrometric=psychrometric):
+                    options = {"kernel": kernel, "psychrometric": psychrometric}
+                    result = calculate_array_batch(**columns, **options)
+                    expected = calculate_batch(records, **options)
+                    self.assertEqual(result.shape, (2, 2))
+                    self.assertEqual(result["status"].dtype, np.dtype(np.int32))
+                    self.assertEqual(result["wbgt_c"].dtype, np.dtype(np.float32))
+                    expected_array = np.array(
+                        [astuple(record) for record in expected], dtype=result.dtype
+                    )
+                    self.assertEqual(result.tobytes(), expected_array.tobytes())
 
     def test_scalar_and_empty_inputs(self) -> None:
         columns = asdict(SINGAPORE)
         self.assertEqual(calculate_array_batch(**columns).shape, ())
         columns["solar_w_m2"] = []
-        self.assertEqual(calculate_array_batch(**columns).shape, (0,))
+        self.assertEqual(calculate_array_batch(**columns, kernel="v2").shape, (0,))
+        with self.assertRaisesRegex(ValueError, "kernel"):
+            calculate_array_batch(**columns, kernel="v3")
 
     def test_rejects_invalid_columns(self) -> None:
         columns = asdict(SINGAPORE)

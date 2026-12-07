@@ -7,15 +7,14 @@
 [![npm](https://img.shields.io/npm/v/lwbgt.svg)](https://www.npmjs.com/package/lwbgt)
 
 `lwbgt` computes outdoor wet bulb globe temperature (WBGT) using the original
-Argonne Liljegren C calculation. One optimized C kernel serves C/FFI,
-Python, R, Julia, SwiftPM, and JavaScript through WebAssembly.
+Argonne Liljegren model. A shared C implementation serves C/FFI, Python, R,
+Julia, SwiftPM, and JavaScript through WebAssembly.
 
 ## Compatibility and performance
 
-**Version: v1.4.0.** Reference comparisons reproduce WBGT and its component
+**Version: v1.5.0.** Reference comparisons reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
-The v1 calculation remains the default throughout 1.x; future numerical
-revisions will use explicit versioned APIs while preserving v1. See the
+The v1 calculation is the default throughout all 1.x versions and releases. See the
 [compatibility policy](https://github.com/zyf0717/lwbgt/blob/main/docs/COMPATIBILITY.md)
 for the scope, documented corrections, and platform limits.
 
@@ -24,6 +23,8 @@ the original numerical precision. Our
 [scalar benchmark](https://github.com/zyf0717/lwbgt/blob/main/benchmarks/README.md)
 measured 1.45–1.67× the original throughput across two CPU cores with GCC 13.3.0.
 Performance depends on the compiler, hardware, and inputs.
+
+See also the [opt-in v2 kernel](#opt-in-v2-kernel), which corrects several numerical issues inherited from the original Liljegren C code.
 
 ## Input assumptions
 
@@ -273,6 +274,24 @@ metadata, and `pkg-config` metadata. CMake consumers can select
 GCC, Clang/AppleClang, and MinGW GCC are supported. MSVC is available for
 [experimental compatibility testing](docs/ABI.md#platforms-and-bindings)
 with `-DLWBGT_EXPERIMENTAL_MSVC=ON`.
+
+## Opt-in v2 kernel
+
+The v2 kernel diverges numerically from the default v1 calculation. It corrects
+Gregorian UTC centering, nighttime wind scaling and the latent heat fit, and
+uses bracketed temperature solves.
+v2 accepts years 1950–2099. Solar-position accuracy for 2050–2099 is unvalidated.
+See the [v2 calculation details](docs/COMPATIBILITY.md#v2-calculation).
+
+In native batch tests, v2 achieved 1.30× the throughput of lwbgt's optimized v1 kernel.
+[Benchmark results](benchmarks/README.md#opt-in-v2-kernel)
+
+| API | Opt in |
+|---|---|
+| C, C++, SwiftPM | `calc_wbgt_v2(...)` or `lwbgt_calc_batch_ex_v2(inputs, outputs, count, flags)` |
+| Python and NumPy | `calculate(weather, kernel="v2")` or `calculate_batch(..., kernel="v2")` |
+| R | `calculate(input, kernel = "v2")` |
+| JavaScript / TypeScript | `lwbgt.calculate(weather, { kernel: "v2" })` or `lwbgt.calculate_batch(records, { kernel: "v2" })` |
 
 ## Request a binding
 

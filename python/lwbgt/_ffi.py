@@ -8,9 +8,11 @@ from collections.abc import Iterable
 from contextlib import ExitStack
 from importlib import resources
 from threading import Lock
-from typing import Any
+from typing import Any, Literal
 
 from ._types import Input, Result
+
+_Kernel = Literal["v1", "v2"]
 
 
 class _InputV1(ctypes.Structure):
@@ -83,6 +85,8 @@ def _configure_library(library: ctypes.CDLL) -> None:
         ctypes.c_uint32,
     )
     library.lwbgt_calc_batch_ex_v1.restype = ctypes.c_int
+    library.lwbgt_calc_batch_ex_v2.argtypes = library.lwbgt_calc_batch_ex_v1.argtypes
+    library.lwbgt_calc_batch_ex_v2.restype = ctypes.c_int
 
 
 def _library() -> ctypes.CDLL:
@@ -116,43 +120,50 @@ def _as_result(output: _OutputV1) -> Result:
     return Result(*(getattr(output, name) for name, _ in _OutputV1._fields_))
 
 
-def _run_batch(inputs: Any, outputs: Any, count: int, psychrometric: bool) -> None:
-    status = _library().lwbgt_calc_batch_ex_v1(
-        inputs, outputs, count, 0 if psychrometric else 1
-    )
-    if status != 0:
-        raise RuntimeError(
-            f"lwbgt_calc_batch_ex_v1 rejected a valid wrapper call: {status}"
-        )
-
-
-def calculate(record: Input, *, psychrometric: bool = True) -> Result:
-    """Calculate one record; disabling psychrometric wet-bulb returns -9999 for it."""
-
+def _validate_options(psychrometric: bool, kernel: _Kernel) -> None:
     if not isinstance(psychrometric, bool):
         raise TypeError("psychrometric must be bool")
+    if not isinstance(kernel, str) or kernel not in ("v1", "v2"):
+        raise ValueError("kernel must be 'v1' or 'v2'")
+
+
+def _run_batch(
+    inputs: Any, outputs: Any, count: int, psychrometric: bool, kernel: _Kernel
+) -> None:
+    library = _library()
+    solve = library.lwbgt_calc_batch_ex_v1 if kernel == "v1" else library.lwbgt_calc_batch_ex_v2
+    status = solve(inputs, outputs, count, 0 if psychrometric else 1)
+    if status != 0:
+        raise RuntimeError(f"lwbgt batch ABI rejected a valid wrapper call: {status}")
+
+
+def calculate(
+    record: Input, *, psychrometric: bool = True, kernel: _Kernel = "v1"
+) -> Result:
+    """Calculate one record. Select kernel="v2" for the corrected calculation."""
+
+    _validate_options(psychrometric, kernel)
     native_input = _as_native(record)
     native_output = _OutputV1()
     _run_batch(
-        ctypes.byref(native_input), ctypes.byref(native_output), 1, psychrometric
+        ctypes.byref(native_input), ctypes.byref(native_output), 1, psychrometric, kernel
     )
     return _as_result(native_output)
 
 
 def calculate_batch(
-    records: Iterable[Input], *, psychrometric: bool = True
+    records: Iterable[Input], *, psychrometric: bool = True, kernel: _Kernel = "v1"
 ) -> list[Result]:
     """Calculate records in input order; skipped psychrometric wet-bulb is -9999."""
 
-    if not isinstance(psychrometric, bool):
-        raise TypeError("psychrometric must be bool")
+    _validate_options(psychrometric, kernel)
     native_records = tuple(_as_native(record) for record in records)
     if not native_records:
         return []
     count = len(native_records)
     inputs = (_InputV1 * count)(*native_records)
     outputs = (_OutputV1 * count)()
-    _run_batch(inputs, outputs, count, psychrometric)
+    _run_batch(inputs, outputs, count, psychrometric, kernel)
     return [_as_result(output) for output in outputs]
 
 

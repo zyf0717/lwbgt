@@ -42,7 +42,8 @@
 #' contract. All arguments are required. Scalar arguments are recycled to the
 #' common length of the non-scalar arguments.
 #'
-#' @param year Integer-valued Gregorian year from 1950 through 2049.
+#' @param year Integer-valued Gregorian year from 1950 through 2049 in v1 or 1950
+#'   through 2099 in v2. Solar-position accuracy for 2050 through 2099 is unvalidated.
 #' @param month,day,hour,minute Integer-valued local standard date and time fields.
 #'   A `month` of zero makes `day` a day-of-year value.
 #' @param gmt_offset_hours Local standard time minus GMT, in whole hours from
@@ -62,8 +63,9 @@
 #' @param wind_height_m Wind measurement height in metres.
 #' @param vertical_temperature_difference_c Upper-minus-lower temperature
 #'   difference in degrees Celsius. Only whether it is `< 0` or `>= 0` is used.
-#'   It can affect results only for rural nighttime records when `wind_height_m`
-#'   differs from 2 m and `wind_speed_m_s` is below 2.5.
+#'   It can affect rural nighttime records when `wind_height_m`
+#'   differs from 2 m and `wind_speed_m_s` is below 2.5 in v1. In v2 it
+#'   also affects urban nighttime scaling from 2.0 to below 2.5 m/s.
 #'
 #' @return A plain data frame with the 17 native input columns.
 #' @export
@@ -126,14 +128,19 @@ lwbgt_input <- function(
 #' @param psychrometric Calculate psychrometric wet-bulb temperature, default
 #'   `TRUE`. With `FALSE`, that column is `NA`; the other calculations are
 #'   unchanged. Skipping a failed psychrometric solve can allow a row to succeed.
+#' @param kernel Numerical kernel. Use `"v1"` (default) for Liljegren compatibility
+#'   or `"v2"` for the corrected calculation.
 #'
 #' @return A plain data frame containing `status`, `status_message`,
 #'   `estimated_wind_speed_m_s`, `globe_temperature_c`,
 #'   `natural_wet_bulb_c`, `psychrometric_wet_bulb_c`, and `wbgt_c`.
 #' @export
-calculate <- function(input, psychrometric = TRUE) {
+calculate <- function(input, psychrometric = TRUE, kernel = "v1") {
     if (!is.logical(psychrometric) || length(psychrometric) != 1L || is.na(psychrometric)) {
         stop("psychrometric must be TRUE or FALSE", call. = FALSE)
+    }
+    if (!is.character(kernel) || length(kernel) != 1L || !kernel %in% c("v1", "v2")) {
+        stop("kernel must be 'v1' or 'v2'", call. = FALSE)
     }
     if (!is.data.frame(input)) {
         stop("input must be a data frame", call. = FALSE)
@@ -153,7 +160,7 @@ calculate <- function(input, psychrometric = TRUE) {
         }
         columns[[name]] <- as.double(value)
     }
-    result <- .Call(C_lwbgt_calculate, columns, psychrometric)
+    result <- .Call(C_lwbgt_calculate, columns, psychrometric, kernel == "v2")
     class(result) <- "data.frame"
     attr(result, "row.names") <- attr(input, "row.names")
     result

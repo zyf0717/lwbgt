@@ -11,7 +11,7 @@ let package = Package(
         .target(
             name: "CLWBGT",
             path: ".",
-            sources: ["src/wbgt.c", "src/lwbgt_ffi.c"],
+            sources: ["src/wbgt.c", "src/wbgt_v2.c", "src/lwbgt_ffi.c"],
             publicHeadersPath: "include",
             linkerSettings: [
                 .linkedLibrary("m", .when(platforms: [.linux])),

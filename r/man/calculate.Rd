@@ -2,7 +2,7 @@
 \alias{calculate}
 \title{Calculate Outdoor Wet Bulb Globe Temperature}
 \usage{
-calculate(input, psychrometric = TRUE)
+calculate(input, psychrometric = TRUE, kernel = "v1")
 }
 \arguments{
 \item{input}{A data frame containing the columns produced by
@@ -11,6 +11,8 @@ calculate(input, psychrometric = TRUE)
 \code{TRUE}. With \code{FALSE}, that column is \code{NA}; the other
 calculations are unchanged. Skipping a failed psychrometric solve can allow
 a row to succeed.}
+\item{kernel}{Numerical kernel. Use \code{"v1"} for Liljegren compatibility
+or \code{"v2"} for the corrected calculation.}
 }
 \value{
 A plain data frame with the following columns:

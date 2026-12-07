@@ -49,6 +49,8 @@ class CompilerChecks(unittest.TestCase):
                   2    1 00002000 esat
                   3    2 00003000 lwbgt_calc_batch_v1
                   4    3 00004000 lwbgt_calc_batch_ex_v1
+                  5    4 00005000 calc_wbgt_v2
+                  6    5 00006000 lwbgt_calc_batch_ex_v2
         Summary
                  1000 .data
         """

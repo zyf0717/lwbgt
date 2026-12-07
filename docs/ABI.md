@@ -1,7 +1,8 @@
 # ABI contract
 
 The public interface is `include/lwbgt.h`. The shared library exports
-`calc_wbgt`, `esat`, `lwbgt_calc_batch_v1`, and `lwbgt_calc_batch_ex_v1`.
+`calc_wbgt`, `esat`, `lwbgt_calc_batch_v1`, `lwbgt_calc_batch_ex_v1`,
+`calc_wbgt_v2`, and `lwbgt_calc_batch_ex_v2`.
 Only declarations in this header are supported; numerical helpers have internal
 linkage. The header supports C and C++.
 
@@ -28,7 +29,7 @@ point input is an ABI-boundary `double`.
 
 | Offset | Field | Type | Units and meaning |
 |---:|---|---|---|
-| 0 | `year` | `int32_t` | Four-digit Gregorian year; solar-position support is 1950–2049 inclusive |
+| 0 | `year` | `int32_t` | Four-digit Gregorian year. v1 accepts 1950–2049 and v2 accepts 1950–2099 |
 | 4 | `month` | `int32_t` | Month 1–12; 0 means `day` is day-of-year |
 | 8 | `day` | `int32_t` | Day of month, or day-of-year when `month == 0` |
 | 12 | `hour` | `int32_t` | Local standard-time hour, 0–23 |
@@ -44,7 +45,7 @@ point input is an ABI-boundary `double`.
 | 72 | `relative_humidity_percent` | `double` | Relative humidity, percent |
 | 80 | `wind_speed_m_s` | `double` | Wind speed, m/s |
 | 88 | `wind_height_m` | `double` | Wind measurement height, m |
-| 96 | `vertical_temperature_difference_c` | `double` | Upper-minus-lower temperature difference, °C; only whether it is `< 0` or `>= 0` is used. It can affect results only when `urban == 0`, it is nighttime, `wind_height_m != 2`, and `wind_speed_m_s < 2.5` |
+| 96 | `vertical_temperature_difference_c` | `double` | Upper-minus-lower temperature difference, °C; only whether it is `< 0` or `>= 0` is used. It can affect results only when `urban == 0`, it is nighttime, `wind_height_m != 2`, and `wind_speed_m_s < 2.5` in v1. v2 also uses it for nighttime urban wind scaling from 2.0 to below 2.5 m/s |
 
 ### `lwbgt_output_v1`
 
@@ -124,6 +125,21 @@ preserves the default calculation.
 
 `esat` accepts temperature in kelvin and returns saturation pressure in hPa.
 Phase 0 selects liquid water; phase 1 selects ice. Other phases are unsupported.
+
+## Opt-in v2 entrypoints
+
+`calc_wbgt_v2` takes the same arguments as `calc_wbgt`.
+`lwbgt_calc_batch_ex_v2` takes the existing v1 record layouts and flags.
+Pass `flags = 0` for all outputs. Select v2 with `kernel="v2"` in Python
+(including NumPy) or R, and `{ kernel: "v2" }` in JavaScript and TypeScript.
+
+v2 validates the Gregorian calendar or ordinal date and normalizes the
+centered observation in UTC, including half-minute midpoints. Both the local
+date and centered UTC instant must be in 1950–2099 inclusive. Solar-position
+accuracy for 2050–2099 is unvalidated. Solar rejection and component failures
+use the status and sentinel contract above. Wet-bulb solves require ambient
+vapor pressure and trial wick saturation pressure below station pressure.
+See [v2 calculation details](COMPATIBILITY.md#v2-calculation).
 
 ## Ownership and concurrency
 

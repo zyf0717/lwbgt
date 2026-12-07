@@ -109,7 +109,7 @@ static int valid_calendar_day(int year, int month, int day)
 }
 
 static int validate_row(double *columns[INPUT_FIELD_COUNT], R_xlen_t index,
-                        const char **message)
+                        int use_v2, const char **message)
 {
     int field;
     int year;
@@ -125,8 +125,9 @@ static int validate_row(double *columns[INPUT_FIELD_COUNT], R_xlen_t index,
     }
 
     value = columns[YEAR][index];
-    if (!integer_value(value) || value < 1950.0 || value > 2049.0) {
-        *message = "invalid input: year must be an integer from 1950 to 2049";
+    if (!integer_value(value) || value < 1950.0 || value > (use_v2 ? 2099.0 : 2049.0)) {
+        *message = use_v2 ? "invalid input: year must be an integer from 1950 to 2099"
+                          : "invalid input: year must be an integer from 1950 to 2049";
         return STATUS_INVALID_INPUT;
     }
     year = (int)value;
@@ -225,7 +226,7 @@ static int validate_row(double *columns[INPUT_FIELD_COUNT], R_xlen_t index,
     return STATUS_OK;
 }
 
-static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric)
+static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric, SEXP v2)
 {
     static const char *output_names[OUTPUT_FIELD_COUNT] = {
         "status",
@@ -250,11 +251,17 @@ static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric)
     R_xlen_t index;
     int field;
     int include_psychrometric;
+    int use_v2;
+    int (*solve)(int, int, int, int, int, int, int, double, double, double, double,
+                 double, double, double, double, double, int,
+                 float *, float *, float *, float *, float *);
 
     if (TYPEOF(psychrometric) != LGLSXP || XLENGTH(psychrometric) != 1 ||
         LOGICAL(psychrometric)[0] == NA_LOGICAL)
         error("psychrometric must be TRUE or FALSE");
     include_psychrometric = LOGICAL(psychrometric)[0];
+    use_v2 = asLogical(v2) == TRUE;
+    solve = use_v2 ? calc_wbgt_v2 : calc_wbgt;
     if (TYPEOF(input) != VECSXP || XLENGTH(input) != INPUT_FIELD_COUNT)
         error("native calculation requires exactly 17 input columns");
     count = XLENGTH(VECTOR_ELT(input, 0));
@@ -305,7 +312,7 @@ static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric)
         REAL(psychrometric_wet_bulb_column)[index] = NA_REAL;
         REAL(wbgt_column)[index] = NA_REAL;
 
-        status = validate_row(columns, index, &message);
+        status = validate_row(columns, index, use_v2, &message);
         if (status != STATUS_OK) {
             INTEGER(status_column)[index] = status;
             SET_STRING_ELT(message_column, index, mkChar(message));
@@ -314,7 +321,7 @@ static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric)
 
         estimated_wind = (float)columns[WIND_SPEED_M_S][index];
         globe = natural_wet_bulb = psychrometric_wet_bulb = wbgt = -9999.0f;
-        native_status = calc_wbgt(
+        native_status = solve(
             (int)columns[YEAR][index],
             (int)columns[MONTH][index],
             (int)columns[DAY][index],
@@ -399,7 +406,7 @@ static SEXP lwbgt_r_esat(SEXP temperature_k, SEXP phase)
 }
 
 static const R_CallMethodDef call_methods[] = {
-    {"lwbgt_calculate", (DL_FUNC)&lwbgt_r_calculate, 2},
+    {"lwbgt_calculate", (DL_FUNC)&lwbgt_r_calculate, 3},
     {"lwbgt_esat", (DL_FUNC)&lwbgt_r_esat, 2},
     {NULL, NULL, 0}
 };

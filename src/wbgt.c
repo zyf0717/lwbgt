@@ -63,16 +63,10 @@ PROCESS DISCLOSED, OR REPRESENTS THAT ITS USE WOULD NOT INFRINGE PRIVATELY OWNED
  *		 Argonne National Laboratory
  */		
  
-/* Preserve v1 rounding in source-built consumers, including SwiftPM. */
-#if defined(__FAST_MATH__) || defined(_M_FP_FAST) || (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__ > 0)
-#error "lwbgt requires floating-point semantics without fast-math or finite-math-only"
-#endif
-#ifdef __clang__
-#pragma STDC FP_CONTRACT OFF
-#endif
-
 #include	<math.h>
 #include	<stddef.h>
+
+#include "wbgt_internal.h"
 
 /* Use prototypes accepted by current C compilers. */
 int calc_wbgt(int year, int month, int day, int hour, int minute, int gmt,
@@ -176,80 +170,32 @@ int	main(void)
   */
 #define	max(a,b)	((a) > (b) ? (a) : (b))
 #define	min(a,b)	((a) < (b) ? (a) : (b))
-/*
- *  define mathematical constants
- */
-#define	PI		3.1415926535897932
-#define	DEG_RAD	0.017453292519943295
-#define	RAD_DEG	57.295779513082323
-/*
- *  define physical constants
- */
-#define	SOLAR_CONST	1367.
-#define	GRAVITY	9.807
-#define	STEFANB	5.6696E-8
-#define	Cp		1003.5
-#define	M_AIR		28.97
-#define	M_H2O		18.015
-#define	RATIO		( Cp*M_AIR/M_H2O )
-#define	R_GAS		8314.34
-#define	R_AIR		( R_GAS/M_AIR )
-#define	Pr		( Cp / ( Cp + 1.25*R_AIR ) )
-/*
- *  define wick constants
- */
-#define	EMIS_WICK	0.95
-#define	ALB_WICK	0.4
-#define	D_WICK	0.007
-#define	L_WICK	0.0254
-/*
- *  define globe constants
- */
-#define	EMIS_GLOBE	0.95
-#define	ALB_GLOBE	0.05
-#define	D_GLOBE	0.0508
-/*
- *  define surface constants
- */
-#define	EMIS_SFC	0.999
-#define	ALB_SFC	0.45
-/*
- *  define computational and physical limits
- */
-#define	CZA_MIN	0.00873
-#define	NORMSOLAR_MAX 0.85
-#define	REF_HEIGHT	2.0
-#define	MIN_SPEED	0.13
+/* Fixed-point limits for the Liljegren-compatible calculation. */
 #define	CONVERGENCE	0.02
 #define	MAX_ITER	50
 
-/* Helpers have internal linkage so source-built consumers can inline them. */
 struct wbgt_atmosphere {
 	float eair;
 	float tdew;
 	double fatm_base;
 };
 
+static void adjust_solar(double elev, double soldist, float *solar, float *cza, float *fdir);
 static int calc_solar_parameters(int year, int month, double day, float lat,
 		float lon, float *solar, float *cza, float *fdir);
-static float esat_internal(float tk, int phase);
 static float Twb(float Tair, float Pair, float speed, float solar,
 		float fdir, float cza, int rad, const struct wbgt_atmosphere *atmosphere);
-static float h_cylinder_from_properties(float diameter, float speed,
-		float density, float mu);
 static float Tglobe(float Tair, float Pair, float speed, float solar,
 		float fdir, float cza, const struct wbgt_atmosphere *atmosphere);
-static float h_sphere_in_air(float diameter, float Tair, float Pair, float speed);
 static float dew_point(float e, int phase);
-static inline float viscosity(float Tair);
-static float diffusivity(float Tair, float Pair);
 static inline float evap(float Tair);
+static void solar_coordinates(double cent_J2000, double days_J2000, double ut,
+        double latitude, double longitude, double *ap_ra, double *ap_dec,
+        double *altitude, double *refraction, double *azimuth, double *distance);
 static int solarposition(int year, int month, double day, double days_1900,
 		double latitude, double longitude, double *ap_ra, double *ap_dec,
 		double *altitude, double *refraction, double *azimuth,
 		double *distance);
-static int daynum(int year, int month, int day);
-static float est_wind_speed(float speed, float zspeed, int stability_class, int urban);
 static int stab_srdt(int daytime, float speed, float solar, float dT);
 
 int calc_wbgt(int year, int month, int day, int hour, int minute, int gmt,
@@ -305,7 +251,7 @@ int calc_wbgt(int year, int month, int day, int hour, int minute, int gmt,
 		else
 			daytime = FALSE;
 		stability_class = stab_srdt(daytime, speed, solar, dT);
-		*est_speed = est_wind_speed(speed, zspeed, stability_class, urban);
+		*est_speed = lwbgt_est_wind_speed(speed, zspeed, stability_class, urban);
 		speed = *est_speed;
 	}
 /*
@@ -314,7 +260,7 @@ int calc_wbgt(int year, int month, int day, int hour, int minute, int gmt,
 	tk = Tair + 273.15; /* degC to kelvin */
 	rh = 0.01 * relhum; /* % to fraction  */
 	/* Prepare the shared atmospheric terms with the original rounding steps. */
-	esat_air = esat_internal(tk,0);
+	esat_air = lwbgt_esat_internal(tk,0);
 	atmosphere.eair = rh * esat_air;
 	atmosphere.tdew = dew_point(atmosphere.eair,0);
 	/* Atmospheric emissivity: Oke, 2nd edition, page 373. */
@@ -352,14 +298,30 @@ static int calc_solar_parameters(int year, int month, double day, float lat,
 		float lon, float *solar, float *cza, float *fdir)
 	
 {
-	float	toasolar, normsolar; 
-	
 	double days_1900 = 0.0, ap_ra, ap_dec, elev, refr, azim, soldist;
 	
 	/* Do not consume unset outputs on failure. */
 	if ( solarposition(year, month, day, days_1900, (double)lat, (double)lon,
 		&ap_ra, &ap_dec, &elev, &refr, &azim, &soldist) != 0 )
 		return(-1);
+	adjust_solar(elev, soldist, solar, cza, fdir);
+	return 0;
+}
+
+void lwbgt_solar_at_utc(double days_at_midnight, double utc_hours,
+        float latitude, float longitude, float *solar, float *cza, float *fdir)
+{
+    double ra, dec, elevation, refraction, azimuth, distance;
+    solar_coordinates(days_at_midnight / 36525.0, days_at_midnight + utc_hours / 24.0,
+                      utc_hours, latitude, longitude, &ra, &dec, &elevation, &refraction,
+                      &azimuth, &distance);
+    adjust_solar(elevation, distance, solar, cza, fdir);
+}
+
+static void adjust_solar(double elev, double soldist, float *solar, float *cza, float *fdir)
+{
+	float toasolar, normsolar;
+
 	*cza = cos( (90.-elev)*DEG_RAD );
 	toasolar = SOLAR_CONST * max(0.,*cza) / (soldist*soldist);
 /* 
@@ -386,8 +348,6 @@ static int calc_solar_parameters(int year, int month, double day, float lat,
 	}
 	else
 		*fdir = 0.;
-
-	return(0);
 }
 
 /* ============================================================================
@@ -430,17 +390,17 @@ static float Twb(float Tair, float Pair, float speed, float solar,
 		iter++;
 		Tref = 0.5*( Twb_prev + Tair );	/* evaluate properties at the average temperature */
 		/* Share the rounded air properties with convection and mass transfer. */
-		mu = viscosity(Tref);
+		mu = lwbgt_viscosity(Tref);
 		density = Pair * 100. / ( R_AIR * Tref );
-		h = h_cylinder_from_properties(D_WICK, speed, density, mu);
+		h = lwbgt_h_cylinder_from_properties(D_WICK, speed, density, mu);
 		if ( rad )
 			Fatm = STEFANB * EMIS_WICK *
 			       ( atmosphere->fatm_base - pow(Twb_prev,4.) )
 			     + solar_base;
 		else
 			Fatm = 0.0f;
-		ewick = esat_internal(Twb_prev,0);
-		Sc = mu/(density*diffusivity(Tref,Pair));
+		ewick = lwbgt_esat_internal(Twb_prev,0);
+		Sc = mu/(density*lwbgt_diffusivity(Tref,Pair));
 		Twb_new = Tair - evap(Tref)/RATIO * (ewick-atmosphere->eair)/(Pair-ewick) * pow(Pr/Sc,a) + (Fatm/h * rad);
 		if ( fabs(Twb_new-Twb_prev) < CONVERGENCE ) converged = TRUE;
 		Twb_prev = 0.9*Twb_prev + 0.1*Twb_new;
@@ -459,7 +419,7 @@ static float Twb(float Tair, float Pair, float speed, float solar,
  *
  */
  
-static float h_cylinder_from_properties(float diameter, float speed,
+float lwbgt_h_cylinder_from_properties(float diameter, float speed,
 		float density, float mu)
 {
 	static float a = 0.56,  /* parameters from Bedingfield and Drew */
@@ -503,7 +463,7 @@ static float Tglobe(float Tair, float Pair, float speed, float solar,
 	do {
 		iter++;
 		Tref = 0.5*( Tglobe_prev + Tair );	/* evaluate properties at the average temperature */
-		h = h_sphere_in_air(D_GLOBE, Tref, Pair, speed);
+		h = lwbgt_h_sphere_in_air(D_GLOBE, Tref, Pair, speed);
 		Tglobe_new = pow( 
 				atmosphere->fatm_base
 				- h/(STEFANB*EMIS_GLOBE)*(Tglobe_prev - Tair)
@@ -526,7 +486,7 @@ static float Tglobe(float Tair, float Pair, float speed, float solar,
  *
  */
  
-static float h_sphere_in_air(float diameter, float Tair, float Pair, float speed)
+float lwbgt_h_sphere_in_air(float diameter, float Tair, float Pair, float speed)
 	
 {
 	float	density,
@@ -536,7 +496,7 @@ static float h_sphere_in_air(float diameter, float Tair, float Pair, float speed
 		Nu;	/* Nusselt number								*/
 		
 	/* Reuse rounded viscosity in conductivity. */
-	mu = viscosity(Tair);
+	mu = lwbgt_viscosity(Tair);
 	density = Pair * 100. / ( R_AIR * Tair );
 	Re = max(speed,MIN_SPEED) * density * diameter / mu;
 	Nu = 2.0 + 0.6 * sqrt(Re) * pow(Pr,0.3333);
@@ -555,10 +515,10 @@ static float h_sphere_in_air(float diameter, float Tair, float Pair, float speed
 float esat(double tk_arg, int phase)
 {
 	/* Preserve the scalar ABI's historical float conversion at function entry. */
-	return esat_internal((float)tk_arg, phase);
+	return lwbgt_esat_internal((float)tk_arg, phase);
 }
 
-static float esat_internal(float tk, int phase)
+float lwbgt_esat_internal(float tk, int phase)
 {
 	float y, es;
 	
@@ -607,7 +567,7 @@ static float dew_point(float e, int phase)
  *  Reference: BSL, page 23.
  */
  
-static inline float viscosity(float Tair)
+float lwbgt_viscosity(float Tair)
 
 {
 	static float sigma = 3.617,
@@ -626,7 +586,7 @@ static inline float viscosity(float Tair)
  *  Reference: BSL, page 505.
  */
  
-static float diffusivity(float Tair, float Pair)
+float lwbgt_diffusivity(float Tair, float Pair)
 
 {
 	static float Pcrit_air = 36.4, 
@@ -719,10 +679,7 @@ static inline float evap(float Tair)
 
 /* Math definitions. */
 
-#define	PI		3.1415926535897932
 #define	TWOPI		6.2831853071795864
-#define	DEG_RAD	0.017453292519943295
-#define	RAD_DEG	57.295779513082323
 
 static int solarposition(int year, int month, double day, double days_1900,
 		double latitude, double longitude, double *ap_ra, double *ap_dec,
@@ -730,34 +687,8 @@ static int solarposition(int year, int month, double day, double days_1900,
 		double *distance)
 
 {
-  int    daynumber,       /* Sequential daynumber during a year. */
-         delta_days,      /* Whole days since 2000 January 0. */
-         delta_years;     /* Whole years since 2000. */
-  double cent_J2000,      /* Julian centuries since epoch J2000.0 at 0h UT. */
-         cos_alt,         /* Cosine of the altitude of Sun. */
-         cos_apdec,       /* Cosine of the apparent declination of Sun. */
-         cos_az,          /* Cosine of the azimuth of Sun. */
-         cos_lat,         /* Cosine of the site latitude. */
-         cos_lha,         /* Cosine of the local apparent hour angle of Sun. */
-         days_J2000,      /* Days since epoch J2000.0. */
-         ecliptic_long,   /* Solar ecliptic longitude. */
-         lmst,            /* Local mean sidereal time. */
-         local_ha,        /* Local mean hour angle of Sun. */
-         gmst0h,          /* Greenwich mean sidereal time at 0 hours UT. */
-         integral,        /* Integral portion of double precision number. */
-         mean_anomaly,    /* Earth mean anomaly. */
-         mean_longitude,  /* Solar mean longitude. */
-         mean_obliquity,  /* Mean obliquity of the ecliptic. */
-         pressure =       /* Earth mean atmospheric pressure at sea level */
-           1013.25,       /*   in millibars. */
-         sin_apdec,       /* Sine of the apparent declination of Sun. */
-         sin_az,          /* Sine of the azimuth of Sun. */
-         sin_lat,         /* Sine of the site latitude. */
-         tan_alt,         /* Tangent of the altitude of Sun. */
-         temp =           /* Earth mean atmospheric temperature at sea level */
-           15.0,          /*   in degrees Celsius. */
-         ut;              /* UT hours since midnight. */
-
+  int daynumber, delta_days, delta_years;
+  double cent_J2000, days_J2000, integral, ut;
 
   /* Check latitude and longitude for proper range before calculating dates.
    */
@@ -778,7 +709,7 @@ static int solarposition(int year, int month, double day, double days_1900,
       if (month < 1 || month > 12 || day < 0.0 || day > 33.0)
         return (-1);
 
-      daynumber = daynum(year, month, (int)day);
+      daynumber = lwbgt_daynum(year, month, (int)day);
     }
     else
     {
@@ -823,6 +754,38 @@ static int solarposition(int year, int month, double day, double days_1900,
 
     cent_J2000 = (integral - 36525.5) / 36525.0;
   }
+
+
+  solar_coordinates(cent_J2000, days_J2000, ut, latitude, longitude,
+                    ap_ra, ap_dec, altitude, refraction, azimuth, distance);
+  return 0;
+}
+
+static void solar_coordinates(double cent_J2000, double days_J2000, double ut,
+        double latitude, double longitude, double *ap_ra, double *ap_dec,
+        double *altitude, double *refraction, double *azimuth, double *distance)
+{
+  double cos_alt,         /* Cosine of the altitude of Sun. */
+         cos_apdec,       /* Cosine of the apparent declination of Sun. */
+         cos_az,          /* Cosine of the azimuth of Sun. */
+         cos_lat,         /* Cosine of the site latitude. */
+         cos_lha,         /* Cosine of the local apparent hour angle of Sun. */
+         ecliptic_long,   /* Solar ecliptic longitude. */
+         lmst,            /* Local mean sidereal time. */
+         local_ha,        /* Local mean hour angle of Sun. */
+         gmst0h,          /* Greenwich mean sidereal time at 0 hours UT. */
+         integral,        /* Integral portion of double precision number. */
+         mean_anomaly,    /* Earth mean anomaly. */
+         mean_longitude,  /* Solar mean longitude. */
+         mean_obliquity,  /* Mean obliquity of the ecliptic. */
+         pressure =       /* Earth mean atmospheric pressure at sea level */
+           1013.25,       /*   in millibars. */
+         sin_apdec,       /* Sine of the apparent declination of Sun. */
+         sin_az,          /* Sine of the azimuth of Sun. */
+         sin_lat,         /* Sine of the site latitude. */
+         tan_alt,         /* Tangent of the altitude of Sun. */
+         temp =           /* Earth mean atmospheric temperature at sea level */
+           15.0;          /*   in degrees Celsius. */
 
 
   /* Compute solar position parameters.
@@ -954,7 +917,6 @@ static int solarposition(int year, int month, double day, double days_1900,
  *  by JC Liljegren to add the refraction correction to the solar altitude
  */
   *altitude = *altitude + *refraction;
-  return 0;
 }
 
 
@@ -974,7 +936,7 @@ static int solarposition(int year, int month, double day, double days_1900,
  *         U.S.A.
  */
 
-static int daynum(int year, int month, int day)
+int lwbgt_daynum(int year, int month, int day)
 {
   static int begmonth[13] = {0,0,31,59,90,120,151,181,212,243,273,304,334};
   int dnum,
@@ -1005,7 +967,7 @@ static int daynum(int year, int month, int day)
  *  Reference: EPA-454/5-99-005, 2000, section 6.2.5
  */
 
-static float est_wind_speed(float speed, float zspeed, int stability_class, int urban)
+float lwbgt_est_wind_speed(float speed, float zspeed, int stability_class, int urban)
 	
 {
 	float urban_exp[6] = { 0.15, 0.15, 0.20, 0.25, 0.30, 0.30 },
@@ -1077,4 +1039,11 @@ static int stab_srdt(int daytime, float speed, float solar, float dT)
 			i = 0;
 	}
 	return ( lsrdt[i][j] );
+}
+
+int lwbgt_stability_v2(int daytime, float speed, float solar, float dT)
+{
+    if (!daytime && speed >= 2.0f && speed < 2.5f)
+        return dT >= 0.0f ? 5 : 4;
+    return stab_srdt(daytime, speed, solar, dT);
 }
