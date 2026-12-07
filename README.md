@@ -6,9 +6,10 @@
 [![Julia General](https://img.shields.io/badge/dynamic/xml?label=Julia%20General&url=https%3A%2F%2Fdocs.platform.juliahub.com%2FGeneral%2FLWBGT%2Fstable%2Fversion.svg&query=%28%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%20and%20starts-with%28.%2C%27v%27%29%5D%29%5B1%5D%2Ftext%28%29)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
 [![npm](https://img.shields.io/npm/v/lwbgt.svg)](https://www.npmjs.com/package/lwbgt)
 
-`lwbgt` computes outdoor wet bulb globe temperature (WBGT) using the original
-Argonne Liljegren model. A shared C implementation serves C/FFI, Python, R,
-Julia, SwiftPM, and JavaScript through WebAssembly.
+`lwbgt` computes outdoor wet-bulb globe temperature (WBGT) using the original
+Argonne Liljegren model. Differences between Liljegren implementations can affect downstream analyses and decisions, including heat stress classifications ([Zheng et al., 2026](https://doi.org/10.31223/X50V5X)).
+To keep the calculation consistent across languages, `lwbgt` uses one C
+implementation for C/FFI, Python, R, Julia, SwiftPM, and JavaScript via WebAssembly.
 
 ## Compatibility and performance
 
