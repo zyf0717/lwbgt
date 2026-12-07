@@ -48,6 +48,22 @@ test("solver outputs, unsupported years and nonfinite values pass through", asyn
     assert.ok(Number.isNaN(api.esat(NaN, 0)));
 });
 
+test("v2 is opt-in for scalar and batch calculations", async () => {
+    const api = await createLWBGT();
+    const dry = { ...night, year: 2099, relative_humidity_percent: 0 };
+    for (const psychrometric of [true, false]) {
+        assert.deepEqual(api.calculate(night, { kernel: "v1", psychrometric }),
+            api.calculate(night, { psychrometric }));
+        const result = api.calculate(dry, { kernel: "v2", psychrometric });
+        assert.equal(result.status, 0);
+        assert.equal(result.psychrometric_wet_bulb_c === -9999, !psychrometric);
+        assert.deepEqual(api.calculate_batch([dry], { kernel: "v2", psychrometric }), [result]);
+    }
+    assert.equal(api.calculate(dry).status, -1);
+    assert.deepEqual(api.calculate_batch([], { kernel: "v2" }), []);
+    assert.throws(() => api.calculate_batch([], { kernel: "v3" }), TypeError);
+});
+
 test("malformed arguments fail without implicit conversion", async () => {
     const api = await createLWBGT();
     for (const field of Object.keys(singapore)) {

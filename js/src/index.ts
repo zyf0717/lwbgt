@@ -33,6 +33,8 @@ export interface Result {
 }
 
 export interface CalculateOptions {
+    /** Defaults to v1. Select v2 for the corrected calculation. */
+    readonly kernel?: "v1" | "v2";
     /** Defaults to true. Skipping this solve returns -9999 for its field. */
     readonly psychrometric?: boolean;
 }

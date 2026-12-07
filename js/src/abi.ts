@@ -5,6 +5,7 @@ export interface Kernel {
     _malloc(bytes: number): number;
     _free(pointer: number): void;
     _lwbgt_calc_batch_ex_v1(input: number, output: number, count: number, flags: number): number;
+    _lwbgt_calc_batch_ex_v2(input: number, output: number, count: number, flags: number): number;
     _esat(temperature: number, phase: number): number;
 }
 
@@ -71,22 +72,22 @@ function readResult(view: DataView, offset: number): Result {
     };
 }
 
-function batchFlags(options: CalculateOptions | undefined): number {
-    if (options === undefined) return 0;
-    if (typeof options !== "object" || options === null || Array.isArray(options) ||
-        Object.keys(options).some((key) => key !== "psychrometric")) {
-        throw new TypeError("options must be a CalculateOptions record");
-    }
-    const { psychrometric } = options;
-    if (psychrometric !== undefined && typeof psychrometric !== "boolean") {
-        throw new TypeError("options.psychrometric must be a boolean");
-    }
-    return psychrometric === false ? 1 : 0; // LWBGT_SKIP_PSYCHROMETRIC_WET_BULB
-}
-
 export function bind(kernel: Kernel): LWBGT {
     function calculate_batch(inputs: readonly Input[], options?: CalculateOptions): Result[] {
-        const flags = batchFlags(options);
+        if (options !== undefined &&
+            (typeof options !== "object" || options === null || Array.isArray(options) ||
+             Object.keys(options).some((key) => key !== "psychrometric" && key !== "kernel"))) {
+            throw new TypeError("options must be a CalculateOptions record");
+        }
+        const { psychrometric, kernel: version } = options ?? {};
+        if (psychrometric !== undefined && typeof psychrometric !== "boolean") {
+            throw new TypeError("options.psychrometric must be a boolean");
+        }
+        if (version !== undefined && version !== "v1" && version !== "v2") {
+            throw new TypeError('options.kernel must be "v1" or "v2"');
+        }
+        const flags = psychrometric === false ? 1 : 0; // LWBGT_SKIP_PSYCHROMETRIC_WET_BULB
+        const solve = version === "v2" ? kernel._lwbgt_calc_batch_ex_v2 : kernel._lwbgt_calc_batch_ex_v1;
         if (!Array.isArray(inputs)) throw new TypeError("inputs must be an array");
         const count = inputs.length;
         if (!Number.isInteger(count) || count < 0 || count > maxRows) {
@@ -111,7 +112,7 @@ export function bind(kernel: Kernel): LWBGT {
                     writeInput(inputView, i * inputSize, inputs[start + i], start + i);
                 }
                 kernel.HEAPU8.set(staged.subarray(0, length * inputSize), pointer);
-                const status = kernel._lwbgt_calc_batch_ex_v1(pointer, output, length, flags);
+                const status = solve.call(kernel, pointer, output, length, flags);
                 if (status !== 0) throw new Error(`lwbgt batch ABI returned ${status}`);
                 const outputView = new DataView(kernel.HEAPU8.buffer, output, length * outputSize);
                 for (let i = 0; i < length; i++) {

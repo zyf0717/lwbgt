@@ -58,10 +58,12 @@ try {
             assert.equal(result.result.status, 0);
             assert.equal(result.result.wbgt_c, 32.50229263305664);
             assert.equal(result.esat, 6.136545658111572);
+            assert.equal(result.corrected.status, 0);
+            assert.notEqual(result.corrected.psychrometric_wet_bulb_c, -9999);
             assert.deepEqual(result.worker, {
                 length: 4097,
-                first: { ...result.result, psychrometric_wet_bulb_c: -9999 },
-                last: { ...result.result, psychrometric_wet_bulb_c: -9999 },
+                first: { ...result.corrected, psychrometric_wet_bulb_c: -9999 },
+                last: { ...result.corrected, psychrometric_wet_bulb_c: -9999 },
                 version, abiVersion: 1,
             });
             console.log(JSON.stringify({
