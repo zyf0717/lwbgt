@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an opt-in v2 WBGT kernel with Gregorian UTC centering, a corrected
+  nighttime wind lookup and latent heat fit, and bracketed temperature solves
+  that handle 0% RH. The v1 kernel is the default.
+
 ## v1.4.0
 
 - Add the optional `lwbgt[numpy]` extra and `lwbgt.numpy.calculate_batch()`.

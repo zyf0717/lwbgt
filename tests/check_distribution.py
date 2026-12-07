@@ -51,6 +51,7 @@ SDIST_BUILD_FILES = {
     "tests/test_compiler_checks.py",
     "benchmarks/benchmark.c",
     "benchmarks/compare.py",
+    "benchmarks/compare_kernels.py",
     "tests/branch_probe.c",
     "tests/kernel_v2.c",
     "tests/esat_probe.c",

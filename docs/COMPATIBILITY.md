@@ -20,7 +20,7 @@ seeds, convergence counts, hashes, and reproduction commands.
 These are sampled checks, not an all-input or all-platform guarantee.
 Non-finite weather inputs have separate API consistency tests; their outputs
 can differ from the original. See [DEVIATIONS.md](DEVIATIONS.md). The original
-1950–2049 year guard and original date arithmetic are retained.
+1950–2049 year guard and original date arithmetic apply to v1.
 
 ### WebAssembly and JavaScript
 
@@ -39,6 +39,38 @@ error of 1e-4 °C, 1e-4 m/s or 1e-4 hPa, with matching status and sentinel
 classification. The measured maximum was zero on this build.
 [JS validation](../js/VALIDATION.md) records the checks, tested platforms and
 reproduction commands.
+
+## v2 calculation
+
+Select v2 explicitly where the application can accept revised results. The
+date converter uses Gregorian elapsed days and evaluates solar position at the
+UTC midpoint. Both the local observation and UTC midpoint must be in
+1950–2099. The inherited solar equations are used beyond 2049 with
+unvalidated solar-position accuracy for 2050–2099.
+[Leap-day issue](https://github.com/zyf0717/lwbgt/issues/29) ·
+[UTC midpoint issue](https://github.com/zyf0717/lwbgt/issues/30)
+
+At night, v2 selects stability class D for negative upper-minus-lower
+temperature difference and E otherwise when the wind is in
+`[2.0, 2.5)` m/s. This affects both wind profiles when scaling to 2 m.
+[Stability lookup issue](https://github.com/zyf0717/lwbgt/issues/28)
+
+Both wet-bulb balances use `2407300 + 2370 * (313.15 - Tfilm)` J/kg with the
+air–wick film temperature in kelvin. The reference fit interval is 10–40 °C.
+At zero RH, ambient vapor pressure is exactly zero.
+[Latent-heat issue](https://github.com/zyf0717/lwbgt/issues/27) ·
+[Zero RH issue](https://github.com/zyf0717/lwbgt/issues/31)
+
+v2 brackets the globe and wet-bulb energy-balance roots and bisects to a
+temperature bracket no wider than `1e-4 K`. Trials stay within the finite
+domain of the balance, including wick saturation pressure below ambient
+station pressure. A solve without an admissible bracket returns `-9999`.
+The natural wet bulb can exceed dry-bulb temperature under solar heating.
+[Convergence issue](https://github.com/zyf0717/lwbgt/issues/32)
+
+The GCC 15.2.0 native and Emscripten 4.0.20 WebAssembly builds agreed on
+statuses, failure sentinels and all finite v2 outputs across the 35,976-row
+corpus. [v1 and v2 benchmark](../benchmarks/README.md#opt-in-v2-kernel)
 
 ## Performance
 
