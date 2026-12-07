@@ -1,3 +1,7 @@
+# lwbgt (development)
+
+- Add `calculate(input, kernel = "v2")` for the corrected WBGT kernel.
+
 # lwbgt 1.4.0
 
 - Synchronize with the shared release that introduces the optional Python

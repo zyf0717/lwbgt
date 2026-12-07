@@ -45,6 +45,10 @@ wet-bulb solve and returns `NA` for that column. It is calculated by default;
 the other calculations are unchanged. Skipping a failed psychrometric solve
 can allow a row to return successful WBGT results.
 
+Use `calculate(input, kernel = "v2")` to select the corrected calculation.
+It accepts dates from 1950 through 2099. Solar-position accuracy for
+2050 through 2099 is unvalidated.
+
 Rows with missing, invalid, or non-convergent inputs return a nonzero status
 and `NA` numerical outputs without preventing other rows from being calculated.
 

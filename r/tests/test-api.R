@@ -279,3 +279,21 @@ mismatched_arguments$month <- 1:3
 assert_error(do.call(lwbgt_input, mismatched_arguments))
 assert_error(esat(1:2, 0:2))
 assert_error(.Call("lwbgt_calculate", as.list(singapore), PACKAGE = "lwbgt"))
+
+# v2 accepts zero humidity and years through 2099.
+dry <- night
+dry$year <- 2099
+dry$relative_humidity_percent <- 0
+v2 <- calculate(dry, kernel = "v2")
+v2_skip <- calculate(dry, psychrometric = FALSE, kernel = "v2")
+stopifnot(
+    identical(calculate(night), calculate(night, kernel = "v1")),
+    identical(calculate(night, FALSE), calculate(night, FALSE, "v1")),
+    suppressWarnings(calculate(dry))$status == 2L,
+    v2$status == 0L,
+    all(is.finite(unlist(v2[3:7]))),
+    is.na(v2_skip$psychrometric_wet_bulb_c),
+    identical(v2[-6L], v2_skip[-6L]),
+    nrow(calculate(dry[FALSE, ], kernel = "v2")) == 0L
+)
+assert_error(calculate(dry[FALSE, ], kernel = "v3"))

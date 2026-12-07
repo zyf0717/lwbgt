@@ -10,7 +10,8 @@ lwbgt_input(
 )
 }
 \arguments{
-\item{year}{Integer-valued Gregorian year from 1950 through 2049.}
+\item{year}{Integer-valued Gregorian year from 1950 through 2049 in v1 or 1950
+through 2099 in v2. Solar-position accuracy for 2050 through 2099 is unvalidated.}
 \item{month, day, hour, minute}{Integer-valued local standard date and time.
 Months are 1--12 and days must be valid for the selected year and month.
 A \code{month} of zero makes \code{day} a day-of-year value (1--365 or 366).
@@ -33,8 +34,9 @@ strictly above -273.15.}
 \item{wind_height_m}{Finite, positive wind measurement height in metres.}
 \item{vertical_temperature_difference_c}{Finite upper-minus-lower temperature
 difference in degrees Celsius. Only whether it is \code{< 0} or \code{>= 0} is
-used. It can affect results only for rural nighttime records when
-\code{wind_height_m} differs from 2 m and \code{wind_speed_m_s} is below 2.5.}
+used. It can affect rural nighttime records when
+\code{wind_height_m} differs from 2 m and \code{wind_speed_m_s} is below 2.5. It also affects urban nighttime
+scaling from 2.0 to below 2.5 m/s in v2.}
 }
 \value{A plain data frame with the 17 native input columns.}
 \description{
