@@ -10,7 +10,7 @@ The Julia binding [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl) and its
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native/Swift, Python, R and WebAssembly/npm checks |
-| [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push; manual dispatch on `main` | Publish on tag pushes and check Trusted Publishing on manual runs |
+| [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push | Validate and publish Python packages |
 | [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate and publish the npm tarball after approval |
 | [GitHub Release](../.github/workflows/release.yml) | Registry workflows complete; manual dispatch on `main` | Publish the GitHub Release once both registries succeed for the same tag and commit |
 
@@ -62,9 +62,8 @@ Correct defective releases with a new version; never replace published artifacts
 
 ## Service setup
 
-After merging the workflow split and before pushing the next release tag,
-open **Manage → Publishing** for `lwbgt` on each Python index. Add a GitHub
-Actions Trusted Publisher with the following values.
+The `lwbgt` project on each Python index uses the following GitHub Actions
+Trusted Publisher settings under **Manage → Publishing**.
 
 | Index | Owner | Repository | Workflow filename | Environment |
 |---|---|---|---|---|
@@ -75,11 +74,6 @@ Keep the required reviewers on the GitHub `pypi` environment. After the first
 successful publish through `pypi-release.yml` on each index, remove the old
 `release.yml` registration from that index.
 [PyPI Trusted Publishing guide](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
-
-Before tagging, use **Actions → PyPI release → Run workflow** on `main` to
-check both registrations. Approve the `pypi` environment when prompted.
-Each job exchanges its GitHub identity for a short-lived token and discards
-it. Manual runs skip release builds and uploads.
 
 - Point R-universe to this repository with `subdir: "r"` and `branch: "*release"`.
 - Keep the default token read-only; publication requests write access only for
@@ -122,9 +116,9 @@ publication for approval after that run's validation.
    the owner, repository URL, version and SHA-256, then publishes the
    validated tarball with OIDC and provenance if the version is absent. A retry
    for an existing version goes directly to registry verification. In both
-   cases, the job compares the published tarball byte-for-byte, verifies npm
-   signatures and provenance, and runs both Node smoke tests from
-   an install pinned to the published version.
+   cases, the job downloads the exact published version, compares its tarball
+   byte-for-byte with the tested archive, and installs the download for both
+   Node smoke tests.
    [npm provenance](https://docs.npmjs.com/generating-provenance-statements/)
 5. The workflow publishes synchronized stable releases to `latest`. For
    a separately approved prerelease, use `next` and promote only after
