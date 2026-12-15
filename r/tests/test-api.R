@@ -297,3 +297,26 @@ stopifnot(
     nrow(calculate(dry[FALSE, ], kernel = "v2")) == 0L
 )
 assert_error(calculate(dry[FALSE, ], kernel = "v3"))
+
+# Shift each UTC boundary back by half a minute using a one-minute interval.
+limits <- rbind(night, night, night, night)
+limits$year <- c(1950, 1950, 2099, 2099)
+limits$month <- c(1, 1, 0, 0)
+limits$day <- c(1, 1, 365, 365)
+limits$hour <- c(1, 1, 23, 23)
+limits$minute <- 0
+limits$gmt_offset_hours <- c(1, 1, -1, -1)
+limits$averaging_minutes <- c(1, 0, 1, 0)
+v2_failure <- solver_failure
+v2_failure$pressure_hpa <- 100 # Ambient vapor pressure exceeds station pressure.
+midpoint_error <- "invalid input: UTC midpoint must fall within 1950 through 2099"
+for (psychrometric in c(TRUE, FALSE)) {
+    result <- calculate(rbind(limits, v2_failure), psychrometric, kernel = "v2")
+    stopifnot(
+        identical(result$status, c(2L, 0L, 0L, 2L, -1L)),
+        identical(result$status_message, c(
+            midpoint_error, "ok", "ok", midpoint_error, "solver did not converge"
+        )),
+        all(is.na(result[result$status != 0L, 3:7]))
+    )
+}

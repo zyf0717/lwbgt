@@ -11,7 +11,9 @@ lwbgt_input(
 }
 \arguments{
 \item{year}{Integer-valued Gregorian year from 1950 through 2049 in v1 or 1950
-through 2099 in v2. Solar-position accuracy for 2050 through 2099 is unvalidated.}
+through 2099 in v2. The v2 range also applies to the UTC midpoint of
+the averaging interval. Solar-position accuracy for 2050
+through 2099 is unvalidated.}
 \item{month, day, hour, minute}{Integer-valued local standard date and time.
 Months are 1--12 and days must be valid for the selected year and month.
 A \code{month} of zero makes \code{day} a day-of-year value (1--365 or 366).

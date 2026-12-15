@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- In R, `calculate(input, kernel = "v2")` now reports UTC midpoints outside
+  1950–2099 as invalid input (status 2). These rows previously returned
+  status -1 for solver failure.
+
 ## v1.5.0
 
 - Add an opt-in v2 WBGT kernel with Gregorian UTC centering, a corrected
