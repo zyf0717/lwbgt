@@ -13,7 +13,7 @@ implementation for C/FFI, Python, R, Julia, SwiftPM, and JavaScript via WebAssem
 
 ## Compatibility and performance
 
-**Version: v1.5.0.** Reference comparisons for v1 reproduce WBGT and its component
+**Version: v1.6.0.** Reference comparisons for v1 reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
 The v1 calculation is the default throughout all 1.x versions and releases. See the
 [compatibility policy](https://github.com/zyf0717/lwbgt/blob/main/docs/COMPATIBILITY.md)

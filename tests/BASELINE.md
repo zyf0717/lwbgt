@@ -11,6 +11,11 @@ seeds, and convergence counts. The pinned oracle blob is
 hashes using `-O2 -fno-fast-math -ffp-contract=off -fno-strict-aliasing`.
 Other compiler, architecture, and math-library combinations may differ.
 
+For [v1.6.0](RELEASE.md), Linux x86_64 builds with GCC 15.2.0 and Clang
+21.1.8 reproduced the recorded input and v1 output hashes, including the
+saturation-pressure and branch probes. The opt-in v2 kernel has a separate
+[solver comparison](../benchmarks/README.md#v2-solver-comparison).
+
 ## Corpus
 
 | Cohort | Rows | Failures | Coverage |
