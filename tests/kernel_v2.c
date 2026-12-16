@@ -112,6 +112,11 @@ static void check_refinement(void)
     struct energy_balance balance = {.air_k = 298.25f};
     double expected = balance.air_k - 273.15;
 
+    /* Exact roots at either bracket endpoint and at the first secant trial. */
+    CHECK(solve_temperature(linear_residual, &balance, 300.25, 1e-6) == (float)expected);
+    CHECK(solve_temperature(linear_residual, &balance, 296.25, 1e-6) == (float)expected);
+    CHECK(solve_temperature(linear_residual, &balance, 297.25, 1e-6) == (float)expected);
+
     /* A root closer than the minimum step requires final interpolation. */
     float root = solve_temperature(linear_residual, &balance, balance.air_k - 1e-5, 1e-6);
     CHECK(fabs(root - expected) < 2e-6);

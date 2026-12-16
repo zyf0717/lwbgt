@@ -156,10 +156,8 @@ static float bisect(residual_fn residual, const struct energy_balance *balance,
 {
     int i;
     for (i = 0; i < ROOT_ITERATIONS; ++i) {
-        struct sample middle;
-        if (lower.flux == 0.0) return (float)(lower.temperature - 273.15);
-        if (upper.flux == 0.0) return (float)(upper.temperature - 273.15);
-        middle = evaluate(residual, balance, 0.5 * (lower.temperature + upper.temperature));
+        double mid = 0.5 * (lower.temperature + upper.temperature);
+        struct sample middle = evaluate(residual, balance, mid);
         if (!isfinite(middle.flux)) break;
         if (middle.flux == 0.0 || upper.temperature - lower.temperature <= ROOT_TOLERANCE_K)
             return (float)(middle.temperature - 273.15);
@@ -185,11 +183,12 @@ static float refine(residual_fn residual, const struct energy_balance *balance,
     struct sample previous = lower, current = upper;
     const double min_step = 0.5 * ROOT_TOLERANCE_K;
 
+    if (lower.flux == 0.0) return (float)(lower.temperature - 273.15);
+    if (upper.flux == 0.0) return (float)(upper.temperature - 273.15);
     for (int i = 0; i < SECANT_ITERATIONS; ++i) {
         double lo = lower.temperature, hi = upper.temperature;
         double x;
         struct sample trial;
-        if (lower.flux == 0.0 || upper.flux == 0.0) break;
         if (hi - lo <= ROOT_TOLERANCE_K) {
             x = secant(lower, upper);
             if (x >= lo && x <= hi && isfinite(residual(x, balance)))
@@ -205,6 +204,7 @@ static float refine(residual_fn residual, const struct energy_balance *balance,
         else if (hi - x < min_step) x = hi - min_step;
         trial = evaluate(residual, balance, x);
         if (!isfinite(trial.flux)) break;
+        if (trial.flux == 0.0) return (float)(x - 273.15);
         if (brackets_root(lower, trial))
             upper = trial;
         else
