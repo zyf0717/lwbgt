@@ -97,6 +97,30 @@ static void check_wind(void)
     }
 }
 
+static double linear_residual(double trial, const struct energy_balance *balance)
+{
+    return balance->air_k - trial;
+}
+
+static double step_residual(double trial, const struct energy_balance *balance)
+{
+    return trial < balance->air_k ? 1.0 : -2.0;
+}
+
+static void check_refinement(void)
+{
+    struct energy_balance balance = {.air_k = 298.25f};
+    double expected = balance.air_k - 273.15;
+
+    /* A root closer than the minimum step requires final interpolation. */
+    float root = solve_temperature(linear_residual, &balance, balance.air_k - 1e-5, 1e-6);
+    CHECK(fabs(root - expected) < 2e-6);
+
+    /* Repeated flux values stall the secant steps. Bisection resolves the jump. */
+    root = solve_temperature(step_residual, &balance, 298.0, 1e-6);
+    CHECK(fabs(root - expected) <= ROOT_TOLERANCE_K);
+}
+
 static void check_balances(void)
 {
     CHECK(fabs(latent_heat(283.15) - 2477200.0) < 2000.0);
@@ -167,6 +191,7 @@ int main(void)
 {
     check_dates();
     check_wind();
+    check_refinement();
     check_balances();
     return 0;
 }

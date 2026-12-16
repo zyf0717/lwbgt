@@ -11,6 +11,7 @@
 #define FAILED_TEMPERATURE (-9999.0f)
 #define ROOT_TOLERANCE_K 1e-4
 #define ROOT_ITERATIONS 64
+#define SECANT_ITERATIONS 8
 #define BRACKET_EXPANSIONS 24
 /* The Buck liquid-water equation has a singularity at 32.18 K. */
 #define WICK_MIN_K 32.18
@@ -74,6 +75,12 @@ static double latent_heat(double film_k)
     return 2407300.0 + 2370.0 * (313.15 - film_k);
 }
 
+static double fourth_power(double x)
+{
+    double square = x * x;
+    return square * square;
+}
+
 /* Positive values heat the sensor. Each residual is in W/m². */
 static double globe_residual(double trial, const struct energy_balance *balance)
 {
@@ -82,7 +89,7 @@ static double globe_residual(double trial, const struct energy_balance *balance)
     if (trial <= 0.0 || film <= 0.0f) return NAN;
     h = lwbgt_h_sphere_in_air(D_GLOBE, film, balance->pressure, balance->wind);
     if (!(h > 0.0f) || !isfinite(h)) return NAN;
-    return STEFANB * EMIS_GLOBE * (balance->mean_surface_and_sky_k4 - pow(trial, 4.0))
+    return STEFANB * EMIS_GLOBE * (balance->mean_surface_and_sky_k4 - fourth_power(trial))
         + balance->absorbed_solar_w_m2 - h * (trial - balance->air_k);
 }
 
@@ -102,7 +109,7 @@ static double wet_bulb_residual(double trial, const struct energy_balance *balan
     h = lwbgt_h_cylinder_from_properties(D_WICK, balance->wind, density, mu);
     if (!(h > 0.0f) || !isfinite(h)) return NAN;
     if (balance->radiating)
-        radiation = STEFANB * EMIS_WICK * (balance->mean_surface_and_sky_k4 - pow(trial, 4.0))
+        radiation = STEFANB * EMIS_WICK * (balance->mean_surface_and_sky_k4 - fourth_power(trial))
                   + balance->absorbed_solar_w_m2;
     evaporation = heat / RATIO * ((double)wick_vapor - balance->ambient_vapor)
                 / ((double)balance->pressure - wick_vapor) * pow(Pr / schmidt, 0.56f);
@@ -164,6 +171,50 @@ static float bisect(residual_fn residual, const struct energy_balance *balance,
     return FAILED_TEMPERATURE;
 }
 
+static double secant(struct sample a, struct sample b)
+{
+    if (a.flux == b.flux) return NAN;
+    return a.temperature - a.flux * (b.temperature - a.temperature) / (b.flux - a.flux);
+}
+
+/* Try the last two samples, then the bracket endpoints. Keep a finite sign
+ * bracket so bisection can finish if the secant steps stall or leave the domain. */
+static float refine(residual_fn residual, const struct energy_balance *balance,
+                    struct sample lower, struct sample upper)
+{
+    struct sample previous = lower, current = upper;
+    const double min_step = 0.5 * ROOT_TOLERANCE_K;
+
+    for (int i = 0; i < SECANT_ITERATIONS; ++i) {
+        double lo = lower.temperature, hi = upper.temperature;
+        double x;
+        struct sample trial;
+        if (lower.flux == 0.0 || upper.flux == 0.0) break;
+        if (hi - lo <= ROOT_TOLERANCE_K) {
+            x = secant(lower, upper);
+            if (x >= lo && x <= hi && isfinite(residual(x, balance)))
+                return (float)(x - 273.15);
+            break;
+        }
+        x = secant(previous, current);
+        if (!(x > lo && x < hi)) x = secant(lower, upper);
+        if (!(x > lo && x < hi)) break;
+
+        /* Probe across a near-zero endpoint instead of repeatedly approaching it. */
+        if (x - lo < min_step) x = lo + min_step;
+        else if (hi - x < min_step) x = hi - min_step;
+        trial = evaluate(residual, balance, x);
+        if (!isfinite(trial.flux)) break;
+        if (brackets_root(lower, trial))
+            upper = trial;
+        else
+            lower = trial;
+        previous = current;
+        current = trial;
+    }
+    return bisect(residual, balance, lower, upper);
+}
+
 static float solve_temperature(residual_fn residual, const struct energy_balance *balance,
                                double initial, double lower_limit)
 {
@@ -187,7 +238,7 @@ static float solve_temperature(residual_fn residual, const struct energy_balance
             at_lower_boundary = temperature == lower_limit || !isfinite(trial.flux);
             if (!isfinite(trial.flux))
                 trial = approach_boundary(residual, balance, lower, temperature);
-            if (brackets_root(trial, lower)) return bisect(residual, balance, trial, lower);
+            if (brackets_root(trial, lower)) return refine(residual, balance, trial, lower);
             lower = trial;
         }
         if (!at_upper_boundary) {
@@ -196,7 +247,7 @@ static float solve_temperature(residual_fn residual, const struct energy_balance
             at_upper_boundary = !isfinite(trial.flux);
             if (at_upper_boundary)
                 trial = approach_boundary(residual, balance, upper, temperature);
-            if (brackets_root(upper, trial)) return bisect(residual, balance, upper, trial);
+            if (brackets_root(upper, trial)) return refine(residual, balance, upper, trial);
             upper = trial;
         }
         radius *= 2.0;
@@ -246,7 +297,7 @@ int calc_wbgt_v2(int year, int month, int day, int hour, int minute, int gmt,
     balance.ambient_vapor = rh == 0.0f ? 0.0f : (float)(0.01 * rh) *
                            lwbgt_esat_internal(balance.air_k, 0);
     emissivity = (float)(0.575 * pow(balance.ambient_vapor, 0.143));
-    air4 = pow(balance.air_k, 4.0);
+    air4 = fourth_power(balance.air_k);
     balance.mean_surface_and_sky_k4 = 0.5 * (emissivity * air4 + EMIS_SFC * air4);
     balance.absorbed_solar_w_m2 = solar * 0.5 * (1.0 - ALB_GLOBE) *
         ((direct == 0.0f ? 0.0 : direct * (1.0 / (2.0 * cza) - 1.0)) + 1.0 + ALB_SFC);

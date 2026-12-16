@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Speed up v2 globe and wet-bulb solves with bracketed secant steps and
+  bisection fallback. v2 is under development. Small numerical changes
+  can affect comparisons near a cutoff. The v1 kernel and public ABI are
+  unchanged.
 - In R, `calculate(input, kernel = "v2")` now reports UTC midpoints outside
   1950–2099 as invalid input (status 2). These rows previously returned
   status -1 for solver failure.

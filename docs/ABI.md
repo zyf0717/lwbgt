@@ -13,8 +13,10 @@ linkage. The header supports C and C++.
 are independent of the numerical calculation version.
 
 The v1 symbols, layouts, and default calculation remain available throughout
-1.x. Incompatible interfaces or changes to defined valid-input results require
-new versioned entrypoints. Do not reorder, resize, remove, or repurpose fields.
+1.x. Incompatible interfaces or changes to defined v1 results for valid
+inputs require new versioned entrypoints. The opt-in v2 calculation is
+under development. Its numerical results may change between releases
+without a new entrypoint. Do not reorder, resize, remove, or repurpose fields.
 See [the compatibility policy](https://github.com/zyf0717/lwbgt/blob/main/docs/COMPATIBILITY.md).
 
 ## Data model and layout

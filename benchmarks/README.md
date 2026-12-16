@@ -94,8 +94,8 @@ Intel Core i9-13900HK with GCC 15.2.0 and a Linux Release build.
 
 | Kernel | Rows/s | WBGT successes | Psychrometric failures |
 |---|---:|---:|---:|
-| v1 | 136,610 | 32,900 | 2,409 |
-| v2 | 177,128 | 35,947 | 29 |
+| v1 | 124,100 | 32,900 | 2,409 |
+| v2 | 329,293 | 35,947 | 29 |
 
 v2 recovered 3,070 WBGT rows, including all five v1 failures in the seeded
 nominal cohort. It rejected 23 rows that v1 reported as successful. Eight had
@@ -124,3 +124,30 @@ ctest --test-dir build/kernel-v2 -R '^generate_cases$'
 PYTHONPATH=python python3 benchmarks/compare_kernels.py \
   ./build/kernel-v2/liblwbgt.so build/kernel-v2/cases.csv
 ```
+
+### v2 solver comparison
+
+In a separate run, the same prepacked batch was timed against the previous
+v2 kernel (`46346ed`) on the same CPU. Both builds used
+`-O2 -fno-fast-math -ffp-contract=off -fno-strict-aliasing`. Rates are
+medians of seven passes after warm-up, with all components enabled.
+
+| Compiler | Previous v2 rows/s | Current v2 rows/s | Speedup |
+|---|---:|---:|---:|
+| GCC 15.2.0 | 164,063 | 338,109 | 2.06× |
+| Clang 21.1.8 | 160,663 | 333,407 | 2.08× |
+
+The secant steps reduced mean residual evaluations per row from 70.17 to
+33.20 in a separate instrumented run. On the corpus and 50,000 additional
+rows from the two seeded cohorts (`--samples 50000 --seed 741077`), statuses
+and component validity matched the previous v2 kernel in both psychrometric
+modes. The largest absolute WBGT change across 85,945 paired successes
+was 0.00003815 °C.
+
+On the repository corpus, the mean absolute WBGT difference from bisection
+with a `1e-8 K` bracket fell from 0.00001023 to 0.00000384 °C. This checks
+numerical agreement using the same mixed-precision equations. In a separate
+test of 4,096 cases selected within 0.001 °C of 28 °C, 24 changed sides
+of the `WBGT >= 28 °C` cutoff. The previous and current solvers disagreed
+with tighter bisection on 17 and 9 cases respectively. The deliberately
+selected cases do not estimate how often this occurs in observed weather.

@@ -46,6 +46,7 @@ the other calculations are unchanged. Skipping a failed psychrometric solve
 can allow a row to return successful WBGT results.
 
 Use `calculate(input, kernel = "v2")` to select the corrected calculation.
+v2 is under development and its numerical results can change between releases.
 Both the local date and the UTC midpoint of the averaging interval must fall
 within 1950 through 2099. Solar-position accuracy for 2050 through 2099 is
 unvalidated.

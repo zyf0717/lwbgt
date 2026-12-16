@@ -26,11 +26,13 @@ and [compatibility policy](docs/COMPATIBILITY.md). Do not edit the retained
 oracle, `upstream/wbgt.c.original`.
 
 Add regression cases and compare statuses and output bits in matched builds.
+While v2 is under development, quantify numerical differences from the
+previous v2 kernel and check component validity and threshold crossings.
 Rejected solar and non-finite weather inputs need separate API checks; see
 [tests/BASELINE.md](tests/BASELINE.md). Extend the shared corpus in
 `tests/generate_cases.py` and refresh `tests/baseline.json`. Rerun throughput
-measurements when the corpus changes. Keep the R copies of `wbgt.c` and
-`lwbgt.h` byte-identical to their canonical sources.
+measurements when the corpus changes. Keep the R copies of the shared
+kernel sources and headers byte-identical to their canonical sources.
 
 ## CI
 
