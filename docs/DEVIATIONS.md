@@ -11,6 +11,7 @@ git diff --no-index -- upstream/wbgt.c.original src/wbgt.c
 | Change | Effect |
 |---|---|
 | Typed C declarations | Replace K&R definitions and implicit declarations. Scalar inputs still enter as `double` and round to `float`, preserving the calling convention. |
+| GMT conversion | Subtract the GMT offset from the local hour in `double` to avoid signed integer overflow for extreme inputs. All 32-bit integer differences are exact in `double`. |
 | Solar error handling | Return -1 and set all five outputs to -9999 instead of consuming unwritten solar outputs. |
 | Scalar wind output at 2 m | Write the supplied speed rounded to `float`; the original left this output unwritten. Temperature and WBGT outputs are unchanged on the comparison corpus. |
 | Shared atmospheric state | Prepare vapor pressure, dew point, emissivity, and long-wave terms once per row; reuse rounded viscosity and density within wet-bulb iterations. |

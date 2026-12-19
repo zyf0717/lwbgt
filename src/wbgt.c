@@ -229,7 +229,7 @@ int calc_wbgt(int year, int month, int day, int hour, int minute, int gmt,
 /* 
  *  convert time to GMT and center in avg period;
  */
-	hour_gmt = hour - gmt + ( minute - 0.5 * avg ) / 60.; 
+	hour_gmt = (double)hour - gmt + ( minute - 0.5 * avg ) / 60.;
 	dday = day + hour_gmt / 24.;
 /*
  *  calculate the cosine of the solar zenith angle and fraction of solar irradiance
