@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## v1.6.0
+
+- Speed up v2 globe and wet-bulb solves with bracketed secant steps and
+  bisection fallback. Native batch throughput roughly doubled on the
+  [benchmark corpus](benchmarks/README.md#v2-solver-comparison).
+- Clarify that opt-in v2 is under development. Small numerical changes
+  can affect comparisons near a cutoff. The default v1 calculation and
+  public ABI are unchanged.
+- In R, `calculate(input, kernel = "v2")` now reports UTC midpoints outside
+  1950–2099 as invalid input (status 2). These rows previously returned
+  status -1 for solver failure.
+
 ## v1.5.0
 
 - Add an opt-in v2 WBGT kernel with Gregorian UTC centering, a corrected

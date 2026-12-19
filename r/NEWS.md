@@ -1,3 +1,11 @@
+# lwbgt 1.6.0
+
+- Speed up the opt-in v2 temperature solves. v2 is under development and
+  results can change slightly between releases. The default v1 calculation
+  is unchanged.
+- Report v2 UTC midpoints outside 1950 through 2099 as invalid input
+  (status 2) instead of solver failure (status -1).
+
 # lwbgt 1.5.0
 
 - Add `calculate(input, kernel = "v2")` for the corrected WBGT kernel.

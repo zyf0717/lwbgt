@@ -11,6 +11,8 @@
 #include <R_ext/Visibility.h>
 #include <Rinternals.h>
 
+#define NATIVE_SENTINEL (-9999.0f)
+
 enum {
     YEAR,
     MONTH,
@@ -320,7 +322,7 @@ static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric, SEXP v2)
         }
 
         estimated_wind = (float)columns[WIND_SPEED_M_S][index];
-        globe = natural_wet_bulb = psychrometric_wet_bulb = wbgt = -9999.0f;
+        globe = natural_wet_bulb = psychrometric_wet_bulb = wbgt = NATIVE_SENTINEL;
         native_status = solve(
             (int)columns[YEAR][index],
             (int)columns[MONTH][index],
@@ -346,8 +348,16 @@ static SEXP lwbgt_r_calculate(SEXP input, SEXP psychrometric, SEXP v2)
             &wbgt
         );
 
+        /* Only solar rejection leaves wind at the sentinel. After validate_row(),
+           the only possible v2 rejection is an out-of-range UTC midpoint. */
+        if (use_v2 && estimated_wind == NATIVE_SENTINEL) {
+            INTEGER(status_column)[index] = STATUS_INVALID_INPUT;
+            SET_STRING_ELT(message_column, index,
+                           mkChar("invalid input: UTC midpoint must fall within 1950 through 2099"));
+            continue;
+        }
         if (native_status == STATUS_SOLVER_FAILURE ||
-            (include_psychrometric && psychrometric_wet_bulb == -9999.0f)) {
+            (include_psychrometric && psychrometric_wet_bulb == NATIVE_SENTINEL)) {
             INTEGER(status_column)[index] = STATUS_SOLVER_FAILURE;
             SET_STRING_ELT(message_column, index, mkChar("solver did not converge"));
             continue;

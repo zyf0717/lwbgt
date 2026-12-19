@@ -1,12 +1,13 @@
 # Compatibility and performance
 
 The v1 calculation remains the default throughout 1.x. Changes to defined
-valid-input numerical results require explicit versioned APIs, with v1 still
-available. Package versions and FFI ABI versions are independent.
+v1 results for valid inputs require explicit versioned APIs, with v1 still
+available. The opt-in [v2 calculation](#v2-calculation) is under development.
+Package versions and FFI ABI versions are independent.
 
 ## Numerical comparison
 
-Under matched compiler and floating-point settings, 35,976 WBGT cases match
+Under matched compiler and floating-point settings, 35,976 v1 WBGT cases match
 the retained original C bit for bit for `Tg`, `Tnwb`, `Tpsy`, WBGT, and `esat`.
 Estimated wind also matches except for direct scalar calls at 2 m: the
 original left that output unwritten; `lwbgt` writes the supplied speed rounded
@@ -42,8 +43,11 @@ reproduction commands.
 
 ## v2 calculation
 
-Select v2 explicitly where the application can accept revised results. The
-date converter uses Gregorian elapsed days and evaluates solar position at the
+v2 results can change between releases, including the last bits of the
+reported temperatures. Small changes can move a result across a cutoff.
+Record the package version, kernel and build settings for reproducibility.
+
+The date converter uses Gregorian elapsed days and evaluates solar position at the
 UTC midpoint. Both the local observation and UTC midpoint must be in
 1950–2099. The inherited solar equations are used beyond 2049 with
 unvalidated solar-position accuracy for 2050–2099.
@@ -61,10 +65,16 @@ At zero RH, ambient vapor pressure is exactly zero.
 [Latent-heat issue](https://github.com/zyf0717/lwbgt/issues/27) ·
 [Zero RH issue](https://github.com/zyf0717/lwbgt/issues/31)
 
-v2 brackets the globe and wet-bulb energy-balance roots and bisects to a
-temperature bracket no wider than `1e-4 K`. Trials stay within the finite
-domain of the balance, including wick saturation pressure below ambient
-station pressure. A solve without an admissible bracket returns `-9999`.
+v2 brackets the globe and wet-bulb energy-balance roots. It tries up to
+eight secant steps inside the bracket, then uses bisection on the remaining
+interval if needed. Unless a trial gives zero residual, the solver narrows
+the bracket to at most `1e-4 K` and returns an interpolated temperature
+or the bisection midpoint. This tolerance limits bracket width. It does
+not bound physical error or differences between releases.
+
+Only finite residuals can update the bracket. Wick saturation pressure
+must stay below station pressure. A solve without an admissible bracket
+returns `-9999`.
 The natural wet bulb can exceed dry-bulb temperature under solar heating.
 [Convergence issue](https://github.com/zyf0717/lwbgt/issues/32)
 

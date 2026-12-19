@@ -43,7 +43,9 @@
 #' common length of the non-scalar arguments.
 #'
 #' @param year Integer-valued Gregorian year from 1950 through 2049 in v1 or 1950
-#'   through 2099 in v2. Solar-position accuracy for 2050 through 2099 is unvalidated.
+#'   through 2099 in v2. The v2 range also applies to the UTC midpoint of
+#'   the averaging interval. Solar-position accuracy for 2050
+#'   through 2099 is unvalidated.
 #' @param month,day,hour,minute Integer-valued local standard date and time fields.
 #'   A `month` of zero makes `day` a day-of-year value.
 #' @param gmt_offset_hours Local standard time minus GMT, in whole hours from

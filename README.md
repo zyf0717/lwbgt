@@ -13,7 +13,7 @@ implementation for C/FFI, Python, R, Julia, SwiftPM, and JavaScript via WebAssem
 
 ## Compatibility and performance
 
-**Version: v1.5.0.** Reference comparisons reproduce WBGT and its component
+**Version: v1.6.0.** Reference comparisons for v1 reproduce WBGT and its component
 temperatures bit for bit under matched compiler and floating-point settings.
 The v1 calculation is the default throughout all 1.x versions and releases. See the
 [compatibility policy](https://github.com/zyf0717/lwbgt/blob/main/docs/COMPATIBILITY.md)
@@ -278,13 +278,15 @@ with `-DLWBGT_EXPERIMENTAL_MSVC=ON`.
 
 ## Opt-in v2 kernel
 
-The v2 kernel diverges numerically from the default v1 calculation. It corrects
-Gregorian UTC centering, nighttime wind scaling and the latent heat fit, and
-uses bracketed temperature solves.
+**v2 is under development.** Its numerical results can change between releases.
+Pin the package version when reproducing a v2 analysis.
+
+The v2 kernel corrects Gregorian UTC centering, nighttime wind scaling and
+the latent heat fit. It uses bracketed secant steps with bisection fallback.
 v2 accepts years 1950–2099. Solar-position accuracy for 2050–2099 is unvalidated.
 See the [v2 calculation details](docs/COMPATIBILITY.md#v2-calculation).
 
-In native batch tests, v2 achieved 1.30× the throughput of lwbgt's optimized v1 kernel.
+In native batch tests, v2 achieved 2.65× the throughput of lwbgt's optimized v1 kernel.
 [Benchmark results](benchmarks/README.md#opt-in-v2-kernel)
 
 | API | Opt in |
