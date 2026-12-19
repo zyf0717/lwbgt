@@ -9,7 +9,7 @@
 `lwbgt` computes outdoor wet-bulb globe temperature (WBGT) using the original
 Argonne Liljegren model. Differences between Liljegren implementations can affect downstream analyses and decisions, including heat stress classifications ([Zheng et al., 2026](https://doi.org/10.31223/X50V5X)).
 To keep the calculation consistent across languages, `lwbgt` uses one C
-implementation for C/FFI, Python, R, Julia, SwiftPM, and JavaScript via WebAssembly.
+implementation for C/FFI, Python, R, Julia, Rust, SwiftPM, and JavaScript via WebAssembly.
 
 ## Compatibility and performance
 
@@ -210,6 +210,23 @@ const { status, wbgt_c } = model.calculate(weather);
 See the [JS API and module worker example](https://github.com/zyf0717/lwbgt/blob/main/js/README.md) and
 [validation report](https://github.com/zyf0717/lwbgt/blob/main/js/VALIDATION.md).
 
+## Rust
+
+To use a local checkout from a neighboring Cargo project, run
+
+```sh
+cargo add --path ../lwbgt
+```
+
+Cargo builds the bundled kernel with a C11 compiler. The crate requires
+Rust 1.85 or later. See the [Rust example](https://github.com/zyf0717/lwbgt/blob/main/rust/README.md)
+for a complete `Input`, scalar and batch calls, and saturation vapor pressure.
+
+`calculate(&weather)` returns an `Output`. For multiple observations, use
+`calculate_batch(&records)` or reuse an output slice with
+`Options::default().calculate_batch_into(&records, &mut outputs)`.
+Check each row's `status` before using `wbgt_c`.
+
 ## SwiftPM
 
 Add `CLWBGT` as a target dependency in `Package.swift`:
@@ -294,6 +311,7 @@ In native batch tests, v2 achieved 2.65× the throughput of lwbgt's optimized v1
 | C, C++, SwiftPM | `calc_wbgt_v2(...)` or `lwbgt_calc_batch_ex_v2(inputs, outputs, count, flags)` |
 | Python and NumPy | `calculate(weather, kernel="v2")` or `calculate_batch(..., kernel="v2")` |
 | R | `calculate(input, kernel = "v2")` |
+| Rust | `Options { kernel: Kernel::V2, ..Default::default() }.calculate(&weather)` |
 | JavaScript / TypeScript | `lwbgt.calculate(weather, { kernel: "v2" })` or `lwbgt.calculate_batch(records, { kernel: "v2" })` |
 
 ## Request a binding

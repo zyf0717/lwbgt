@@ -13,6 +13,7 @@ status codes, and ownership rules. Tests verify that contract:
 | Batch tests | Scalar equality in chunks of up to 1,024 rows, null arguments, and deterministic solar rejection |
 | Installed-wheel tests | Resource loading, ABI layouts, public Python API, and full WBGT/invalid-weather batch results |
 | R package checks | Vectorized inputs, requested-solver failures, row statuses, non-finite `esat` results, `NA` handling, and installed native symbols |
+| Cargo tests | Scalar and slice calls, kernel and psychrometric options, failure statuses, both `esat` phases, and bit-for-bit comparison with the native WBGT corpus |
 | SwiftPM consumer tests | ABI layout, batch contract, and bit-for-bit comparison with the native WBGT corpus |
 | `benchmark_accounting` | Successful and failing rows at 1×/10×, exact call counts, checksum consumption, rejected scales, and comparison reports |
 | `demo_smoke` | Optional demonstration on valid input |

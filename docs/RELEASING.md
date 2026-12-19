@@ -1,6 +1,6 @@
 # Releasing
 
-C, Python, R, SwiftPM and npm share one version and Git tag. Test and
+C, Python, R, Rust, SwiftPM and npm share one version and Git tag. Test and
 documentation changes can stay under `Unreleased`; publishing packages requires
 a new version. SwiftPM uses the tag directly and builds the C sources.
 
@@ -9,7 +9,7 @@ The Julia binding [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl) and its
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native/Swift, Python, R and WebAssembly/npm checks |
+| [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native, Rust, Swift, Python, R and WebAssembly/npm checks |
 | [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push | Validate and publish Python packages |
 | [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate and publish the npm tarball after approval |
 | [GitHub Release](../.github/workflows/release.yml) | Registry workflows complete; manual dispatch on `main` | Publish the GitHub Release once both registries succeed for the same tag and commit |
@@ -20,7 +20,8 @@ Direct pushes to `main` do not trigger validation. See
 ## Prepare
 
 1. Update shared version metadata, `CHANGELOG.md`, `r/NEWS.md`, and
-   `tests/RELEASE.md`. Update `js/package.json` and its lockfile together.
+   `tests/RELEASE.md`. Update `Cargo.toml` and run `cargo check` to refresh
+   `Cargo.lock`. Update `js/package.json` and its lockfile together.
    Run `python3 tests/check_versions.py --npm` in the repository checkout.
    For numerical changes, refresh the
    [baseline](../tests/BASELINE.md) and [benchmarks](../benchmarks/README.md).
@@ -57,6 +58,13 @@ available. If a prior attempt left a draft, inspect it before retrying.
 Check Python/R installation using the [README](../README.md), and require a
 successful R-universe build of the tagged commit before announcing its R
 release. CRAN submission is separate.
+
+Publish the Rust crate manually from a clean checkout of the same tag.
+Run `cargo publish --dry-run --locked` and inspect the files listed by
+`cargo package --list --locked`. For the first release, sign in with
+`cargo login` using a crates.io token that permits publishing a new crate.
+Run `cargo publish --locked` to publish, then verify the release in a fresh
+Cargo project with `cargo add lwbgt@=VERSION` and the [Rust example](../rust/README.md).
 
 Correct defective releases with a new version; never replace published artifacts.
 

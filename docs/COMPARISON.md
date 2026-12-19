@@ -7,7 +7,7 @@ This page compares the documented public scope of `lwbgt` 1.6.0, `pywbgt`
 |---|---|---|---|
 | Scope | Native Liljegren kernel for embedding | Python WBGT workflow with selectable methods | Multiple heat/cold comfort indices |
 | WBGT methods | Liljegren-compatible v1 by default, with opt-in corrected v2 | `liljegren`, `bernard`, `dimiceli`, `dimiceli_nws` | `calculate_wbgt_simple`, `calculate_wbgt`, `calculate_wbgt_liljegren` |
-| Interfaces | C ABI, FFI batch, Python with optional NumPy arrays, R, Julia (LWBGT.jl), SwiftPM, JavaScript and TypeScript, CMake, `pkg-config` | Python; arrays and xarray datasets | Python; NumPy-compatible arrays |
+| Interfaces | C ABI, FFI batch, Python with optional NumPy arrays, R, Julia (LWBGT.jl), Rust, SwiftPM, JavaScript and TypeScript, CMake, `pkg-config` | Python; arrays and xarray datasets | Python; NumPy-compatible arrays |
 | Units | Explicit required units; caller converts | Pint/MetPy quantities; package converts | Numeric arrays in each function's documented units |
 | Python dependencies | Standard library for the base install, NumPy for the optional array API | NumPy, Numba, MetPy, xarray, Pint, pandas, pvlib | NumPy |
 | Preprocessing | Caller owns ingestion and missing-data policy | Unit-aware and xarray-oriented handling | Caller supplies inputs; supporting meteorological functions are available |

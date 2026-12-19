@@ -133,7 +133,8 @@ Phase 0 selects liquid water; phase 1 selects ice. Other phases are unsupported.
 `calc_wbgt_v2` takes the same arguments as `calc_wbgt`.
 `lwbgt_calc_batch_ex_v2` takes the existing v1 record layouts and flags.
 Pass `flags = 0` for all outputs. Select v2 with `kernel="v2"` in Python
-(including NumPy) or R, and `{ kernel: "v2" }` in JavaScript and TypeScript.
+(including NumPy) or R, `Kernel::V2` in Rust, and `{ kernel: "v2" }` in
+JavaScript and TypeScript.
 
 v2 validates the Gregorian calendar or ordinal date and normalizes the
 centered observation in UTC, including half-minute midpoints. Both the local
@@ -151,14 +152,14 @@ input or output pointers.
 
 ## Platforms and bindings
 
-GCC, Clang/AppleClang, and MinGW GCC are supported. MSVC builds are experimental
-and require `-DLWBGT_EXPERIMENTAL_MSVC=ON` with CMake 3.21 or newer. CMake and
-SwiftPM build the
-production sources as C11; R uses its configured C dialect. Only the retained
-original test oracle builds in GNU89 mode. Linux keeps SONAME `liblwbgt.so.0`
-while the ABI is unchanged. CI tests native builds and installed C/C++ consumers.
+GCC, Clang/AppleClang, and MinGW GCC are supported. MSVC builds are experimental.
+With CMake, they require version 3.21 or newer and `-DLWBGT_EXPERIMENTAL_MSVC=ON`.
+CMake, SwiftPM, and Cargo build the production sources as C11. R uses its
+configured C dialect. Only the retained original test oracle builds in GNU89
+mode. Linux keeps SONAME `liblwbgt.so.0` while the ABI is unchanged.
+CI tests native builds and installed C/C++ consumers.
 
-CMake and R disable fast math and floating-point contraction. The kernel also
+CMake, Cargo, and R disable fast math and floating-point contraction. The kernel also
 disables contraction through a Clang source pragma for SwiftPM, without unsafe
 package flags, and rejects fast-math or finite-math-only compilation. Custom
 builds must preserve these settings; `-ffp-contract=fast` can override the Clang
@@ -175,6 +176,7 @@ and original oracle are not compiled by MSVC.
 
 | Binding | Behavior |
 |---|---|
+| Rust | Cargo builds and statically links the C sources. `Input` and `Output` use the v1 layouts directly. Scalar and slice calls preserve per-row statuses and sentinels. `Options` selects the kernel and psychrometric solve. See the [Rust example](../rust/README.md). |
 | Python | `Input` and `Result` map to the v1 structures. Both calculation functions use the extended batch ABI with keyword-only `psychrometric=True` by default; `False` returns `-9999` for that field. `esat` calls the scalar symbol. The bundled runtime loads through `ctypes` and `importlib.resources`. No extra input or failure policy. |
 | JavaScript / TypeScript | `createLWBGT()` initializes an independent WebAssembly instance. The binding marshals the little-endian wasm32 v1 layouts, uses the extended batch call and exposes the native row status, components and sentinels. The JS boundary checks integer representation, required numeric fields and permitted flags. See the [JS API](../js/README.md). |
 | R | Compiles synchronized kernel sources and calls the scalar API through `.Call`. `calculate(input, psychrometric=TRUE)` requires the independent solve to converge; `FALSE` skips it and returns `NA` for that column. All requested solver failures give status -1 and `NA` numerical outputs. Adds recycling, validation, R-specific statuses, warnings, and `NA` substitution; see the [R quick start](https://github.com/zyf0717/lwbgt/blob/main/r/README.md). |

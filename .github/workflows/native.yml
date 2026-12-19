@@ -54,19 +54,34 @@ jobs:
         run: cmake --build build --parallel
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Test Rust bindings against the native corpus
+        if: runner.os != 'Windows'
+        run: |
+          build/lwbgt_probe build/cases.csv > build/native-expected.csv
+          LWBGT_CASES="$PWD/build/cases.csv" LWBGT_EXPECTED="$PWD/build/native-expected.csv" \
+            cargo test --locked --release -- --include-ignored
+      - name: Check Cargo package
+        if: runner.os == 'Linux' && matrix.cc == 'gcc'
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo package --locked
+          build/lwbgt_probe build/weather-cases.csv > build/weather-expected.csv
+          LWBGT_CASES="$PWD/build/weather-cases.csv" LWBGT_EXPECTED="$PWD/build/weather-expected.csv" \
+            cargo test --manifest-path target/package/lwbgt-*/Cargo.toml --locked --release \
+              --test api -- --ignored
       - name: Test SwiftPM consumer
         if: runner.os == 'macOS' || (runner.os == 'Linux' && matrix.cc == 'gcc')
         shell: bash
         run: |
-          build/lwbgt_probe build/cases.csv > build/swift-expected.csv
           export LWBGT_CASES="$PWD/build/cases.csv"
-          export LWBGT_EXPECTED="$PWD/build/swift-expected.csv"
+          export LWBGT_EXPECTED="$PWD/build/native-expected.csv"
           if [[ "$RUNNER_OS" == macOS ]]; then
             swift test --package-path tests/swiftpm -c release -Xcc -march=native
           else
             docker run --rm --volume "$PWD:/workspace" --workdir /workspace \
               --env LWBGT_CASES=/workspace/build/cases.csv \
-              --env LWBGT_EXPECTED=/workspace/build/swift-expected.csv \
+              --env LWBGT_EXPECTED=/workspace/build/native-expected.csv \
               swift:6.2.4-noble \
               swift test --package-path tests/swiftpm -c release -Xcc -march=native
           fi
@@ -87,6 +102,12 @@ jobs:
           CC: cl
           CXX: cl
         run: ctest --test-dir build-msvc -C Release --output-on-failure
+      - name: Test Rust bindings with the default MSVC toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Remove-Item Env:CC
+          cargo test --locked --release
       - name: Compare MSVC numerical behavior with verified MinGW outputs
         if: runner.os == 'Windows'
         shell: pwsh

@@ -11,7 +11,7 @@ calculation results; callers choose heat-risk categories and exposure policies.
 Date/time, GMT offset, averaging interval, location, radiation, pressure,
 air temperature, humidity, wind speed/height, urban/rural flag, and vertical
 temperature difference. [ABI.md](ABI.md) defines every field and unit.
-The native, Python, and Julia APIs do not convert units or supply defaults;
+The native, Python, Rust, and Julia APIs do not convert units or supply defaults.
 [INPUTS.md](INPUTS.md) explains conditional fallbacks.
 
 ## How do I use Python or array-based data?
@@ -29,7 +29,7 @@ The native library is installed automatically through `lwbgt_jll`. See the
 
 ## How are failures handled?
 
-Native, Python, and Julia calls return a per-row status and the native failure
+Native, Python, Rust, and Julia calls return a per-row status and the native failure
 values.
 R validates inputs and replaces failed-row numerical outputs with `NA`.
 With `psychrometric=TRUE`, failure of that independent solve also makes the
@@ -46,6 +46,7 @@ comparison and its limits.
 ## Which languages are supported?
 
 C/C++ through the native ABI, Python and R through official bindings,
+[Rust through Cargo](../README.md#rust),
 Julia through [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl), and Swift through
 the `CLWBGT` SwiftPM product. See the
 [README](../README.md) for installation and usage.

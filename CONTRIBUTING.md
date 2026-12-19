@@ -38,15 +38,16 @@ kernel sources and headers byte-identical to their canonical sources.
 
 | Workflow | Role |
 |---|---|
-| [CI](.github/workflows/ci.yml) | PR, post-merge, and manual entrypoint; runs all 15 checks |
-| [Native checks](.github/workflows/native.yml) | Reusable C/C++ and SwiftPM build, numerical, ABI, and installation checks |
+| [CI](.github/workflows/ci.yml) | Runs the validation workflows on PRs, after merges, and on manual dispatch |
+| [Native checks](.github/workflows/native.yml) | Reusable C/C++, Rust, and SwiftPM build, numerical, ABI, and installation checks |
 | [Python package](.github/workflows/python.yml) | Reusable wheel, source-distribution, and installed-package checks |
 | [R package](.github/workflows/r.yml) | Reusable compiler/platform and R-release/R-devel package checks |
+| [WebAssembly and npm](.github/workflows/wasm.yml) | Reproducible package builds, numerical comparisons, and installed Node and browser consumers |
 | [PyPI release](.github/workflows/pypi-release.yml) | Tag-triggered release checks, TestPyPI verification, and PyPI publication |
 | [npm release](.github/workflows/npm-release.yml) | Tag-triggered npm validation and publication |
 | [GitHub Release](.github/workflows/release.yml) | Publishes release notes and assets after both registries succeed |
 
-**CI** runs native/Swift, Python, and R checks when a PR targeting `main`
+**CI** runs native, Rust, Swift, Python, R, and WebAssembly checks when a PR targeting `main`
 is opened, updated with new commits, or reopened, and again after it is merged.
 PR checks test GitHub's merge ref; the post-merge run tests the merged commit.
 Closing a PR without merging skips all validation jobs. Direct branch pushes,
@@ -74,13 +75,19 @@ ctest --test-dir build --output-on-failure
 
 For Python changes, build and install a wheel in a clean environment, then run
 `python -m unittest discover -s tests/python -v`. For R changes, run
-`R CMD build r` and `R CMD check` on the archive. Run downstream SwiftPM tests
-for C interface or packaging changes, including the native numerical comparison:
+`R CMD build r` and `R CMD check` on the archive. For Rust changes, run
+`cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`,
+and `cargo test --locked`. Verify the crate with `cargo package --locked`
+from a clean checkout.
+
+For C interface or packaging changes, compare the Rust and SwiftPM
+bindings with the native build above.
 
 ```sh
-build/lwbgt_probe build/cases.csv > build/swift-expected.csv
-LWBGT_CASES="$PWD/build/cases.csv" \
-LWBGT_EXPECTED="$PWD/build/swift-expected.csv" \
+build/lwbgt_probe build/cases.csv > build/native-expected.csv
+export LWBGT_CASES="$PWD/build/cases.csv"
+export LWBGT_EXPECTED="$PWD/build/native-expected.csv"
+cargo test --locked --release -- --include-ignored
 swift test --package-path tests/swiftpm -c release -Xcc -march=native
 ```
 

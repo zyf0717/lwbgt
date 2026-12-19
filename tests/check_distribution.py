@@ -14,6 +14,12 @@ LICENSE_FILES = {
     "src/LicenseRef-UChicago-Argonne-WBGT-1.1.txt",
 }
 SDIST_BUILD_FILES = {
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust/build.rs",
+    "rust/lib.rs",
+    "rust/tests.rs",
+    "rust/README.md",
     "Package.swift",
     "CMakeLists.txt",
     "pyproject.toml",
