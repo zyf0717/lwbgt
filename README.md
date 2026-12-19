@@ -5,6 +5,7 @@
 [![R-universe](https://zyf0717.r-universe.dev/lwbgt/badges/version)](https://zyf0717.r-universe.dev/lwbgt)
 [![Julia General](https://img.shields.io/badge/dynamic/xml?label=Julia%20General&url=https%3A%2F%2Fdocs.platform.juliahub.com%2FGeneral%2FLWBGT%2Fstable%2Fversion.svg&query=%28%2F%2F%2A%5Blocal-name%28%29%3D%27text%27%20and%20starts-with%28.%2C%27v%27%29%5D%29%5B1%5D%2Ftext%28%29)](https://github.com/JuliaRegistries/General/tree/master/L/LWBGT)
 [![npm](https://img.shields.io/npm/v/lwbgt.svg)](https://www.npmjs.com/package/lwbgt)
+[![crates.io](https://img.shields.io/crates/v/lwbgt.svg)](https://crates.io/crates/lwbgt)
 
 `lwbgt` computes outdoor wet-bulb globe temperature (WBGT) using the original
 Argonne Liljegren model. Differences between Liljegren implementations can affect downstream analyses and decisions, including heat stress classifications ([Zheng et al., 2026](https://doi.org/10.31223/X50V5X)).
@@ -212,10 +213,8 @@ See the [JS API and module worker example](https://github.com/zyf0717/lwbgt/blob
 
 ## Rust
 
-To use a local checkout from a neighboring Cargo project, run
-
 ```sh
-cargo add --path ../lwbgt
+cargo add lwbgt
 ```
 
 Cargo builds the bundled kernel with a C11 compiler. The crate requires

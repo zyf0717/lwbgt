@@ -3,7 +3,7 @@ run-name: GitHub Release ${{ github.event.workflow_run.head_branch || inputs.tag
 
 on:
   workflow_run:
-    workflows: [PyPI release, npm release]
+    workflows: [PyPI release, npm release, crates.io release]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check both publishers for the exact tag and commit
+      - name: Check registry publishers for the exact tag and commit
         id: find
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,5 +114,6 @@ jobs:
           fi
 
           notes="[PyPI](https://pypi.org/project/lwbgt/$version/) · [npm](https://www.npmjs.com/package/lwbgt/v/$version)"
+          notes+=" · [crates.io](https://crates.io/crates/lwbgt/$version)"
           gh release create "$RELEASE_TAG" "${wheels[@]}" "$sdist" "$r_source" \
             --verify-tag --generate-notes --notes "$notes"

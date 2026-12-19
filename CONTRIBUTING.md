@@ -45,7 +45,8 @@ kernel sources and headers byte-identical to their canonical sources.
 | [WebAssembly and npm](.github/workflows/wasm.yml) | Reproducible package builds, numerical comparisons, and installed Node and browser consumers |
 | [PyPI release](.github/workflows/pypi-release.yml) | Tag-triggered release checks, TestPyPI verification, and PyPI publication |
 | [npm release](.github/workflows/npm-release.yml) | Tag-triggered npm validation and publication |
-| [GitHub Release](.github/workflows/release.yml) | Publishes release notes and assets after both registries succeed |
+| [crates.io release](.github/workflows/crates-io-release.yml) | Tag-triggered Cargo package tests, publication, and registry verification |
+| [GitHub Release](.github/workflows/release.yml) | Publishes release notes and assets after all three registries succeed |
 
 **CI** runs native, Rust, Swift, Python, R, and WebAssembly checks when a PR targeting `main`
 is opened, updated with new commits, or reopened, and again after it is merged.

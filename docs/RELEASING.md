@@ -12,7 +12,8 @@ The Julia binding [LWBGT.jl](https://github.com/zyf0717/LWBGT.jl) and its
 | [CI](../.github/workflows/ci.yml) | PR updates and merges into `main`; manual dispatch | Native, Rust, Swift, Python, R and WebAssembly/npm checks |
 | [PyPI release](../.github/workflows/pypi-release.yml) | Annotated `v*` tag push | Validate and publish Python packages |
 | [npm release](../.github/workflows/npm-release.yml) | Same annotated `v*` tag push | Validate and publish the npm tarball after approval |
-| [GitHub Release](../.github/workflows/release.yml) | Registry workflows complete; manual dispatch on `main` | Publish the GitHub Release once both registries succeed for the same tag and commit |
+| [crates.io release](../.github/workflows/crates-io-release.yml) | Same annotated `v*` tag push | Test the packaged crate and publish after approval |
+| [GitHub Release](../.github/workflows/release.yml) | Registry workflows complete; manual dispatch on `main` | Publish the GitHub Release once all registries succeed for the same tag and commit |
 
 Direct pushes to `main` do not trigger validation. See
 [Contributing](../CONTRIBUTING.md#ci) for PR events and manual branch selection.
@@ -40,16 +41,16 @@ git tag -a "v${release_version}" -m "lwbgt v${release_version}"
 git push origin "v${release_version}"
 ```
 
-The tag starts **PyPI release** and **npm release** in parallel. **PyPI release**
-validates native C/C++ and SwiftPM consumers, builds and tests Python and R
-packages, then publishes the Python files to TestPyPI. After its hash and
-installation checks pass, use **Review deployments** to approve the `pypi`
-environment. The workflow then publishes the same files to PyPI. Approve
-the `npm` environment in the separate npm run after its validation passes.
+The tag starts **PyPI release**, **npm release**, and **crates.io release** in
+parallel. **PyPI release** validates native C/C++, Rust, and SwiftPM consumers,
+builds and tests Python and R packages, then publishes the Python files to
+TestPyPI. After the hash and installation checks pass, use **Review deployments**
+to approve the `pypi` environment. The workflow publishes the same files to PyPI. Approve
+the `npm` and `crates-io` environments in their respective runs after validation.
 
-Once both publishers succeed, **GitHub Release** attaches the Python wheels,
+Once all three publishers succeed, **GitHub Release** attaches the Python wheels,
 Python source distribution, and R source archive from the successful PyPI
-run. Its release notes link to the corresponding versions on both registries.
+run. Its release notes link to the corresponding versions on all three registries.
 If a publisher fails, rerun its failed jobs so the GitHub Release can proceed.
 To retry GitHub Release creation itself, run **Actions → GitHub Release →
 Run workflow** from `main` with the release tag while its artifacts are
@@ -58,13 +59,6 @@ available. If a prior attempt left a draft, inspect it before retrying.
 Check Python/R installation using the [README](../README.md), and require a
 successful R-universe build of the tagged commit before announcing its R
 release. CRAN submission is separate.
-
-Publish the Rust crate manually from a clean checkout of the same tag.
-Run `cargo publish --dry-run --locked` and inspect the files listed by
-`cargo package --list --locked`. For the first release, sign in with
-`cargo login` using a crates.io token that permits publishing a new crate.
-Run `cargo publish --locked` to publish, then verify the release in a fresh
-Cargo project with `cargo add lwbgt@=VERSION` and the [Rust example](../rust/README.md).
 
 Correct defective releases with a new version; never replace published artifacts.
 
@@ -87,10 +81,30 @@ successful publish through `pypi-release.yml` on each index, remove the old
 - Keep the default token read-only; publication requests write access only for
   the jobs that need it. Merge decisions remain manual.
 
+## crates.io release
+
+The first crate, `1.6.0`, was published manually. For subsequent versions,
+configure [Trusted Publishing](https://crates.io/docs/trusted-publishing) once.
+
+1. In [GitHub environments](https://github.com/zyf0717/lwbgt/settings/environments),
+   protect `crates-io` with a required reviewer and allow only tags matching `v*`.
+2. [Add a trusted publisher](https://crates.io/crates/lwbgt/settings/new-trusted-publisher)
+   with GitHub owner `zyf0717`, repository `lwbgt`, workflow filename
+   `crates-io-release.yml`, and environment `crates-io`. The publish job
+   uses OIDC to obtain a short-lived token. No Cargo secret is needed.
+
+The workflow tests the packaged crate and its documentation example. After
+approval it rebuilds the package, checks its SHA-256 against the tested
+archive, and runs `cargo publish --locked` if the version is absent. A fresh
+Cargo project then resolves the exact registry version, checks the lockfile
+checksum, and runs the Rust API tests. Reruns verify an existing version
+without uploading it again. Manual runs on a tag validate by default.
+Select `publish` to request publication after validation.
+
 ## npm release
 
 Pushing the annotated release tag starts `npm-release.yml` alongside the
-Python release workflow. npm validation tests the packed archive in clean
+Python and Rust release workflows. npm validation tests the packed archive in clean
 consumers. Once validation passes, the publish job waits for approval in the
 `npm` environment and then publishes the same run's tarball through OIDC.
 Manual runs on a tag validate by default. Select `publish` to queue
