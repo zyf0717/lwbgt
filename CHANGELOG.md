@@ -4,6 +4,9 @@
 
 ## v1.6.0
 
+- Add Rust bindings for scalar and batch WBGT, both kernels, optional
+  psychrometric wet-bulb calculation, and saturation vapor pressure.
+  Cargo builds the bundled C sources.
 - Speed up v2 globe and wet-bulb solves with bracketed secant steps and
   bisection fallback. Native batch throughput roughly doubled on the
   [benchmark corpus](benchmarks/README.md#v2-solver-comparison).
@@ -13,6 +16,8 @@
 - In R, `calculate(input, kernel = "v2")` now reports UTC midpoints outside
   1950–2099 as invalid input (status 2). These rows previously returned
   status -1 for solver failure.
+- Avoid signed integer overflow in v1 when subtracting extreme GMT offsets.
+  Results for valid observations are unchanged.
 
 ## v1.5.0
 

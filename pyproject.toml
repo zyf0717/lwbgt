@@ -66,6 +66,9 @@ wheel.packages = ["python/lwbgt"]
 wheel.py-api = "py3"
 wheel.reproducible = true
 sdist.include = [
+  "/Cargo.toml",
+  "/Cargo.lock",
+  "/rust/**",
   "/Package.swift",
   "/CMakeLists.txt",
   "/cmake/**",

@@ -1,0 +1,33 @@
+[package]
+name = "lwbgt"
+version = "1.6.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Liljegren outdoor wet-bulb globe temperature (WBGT) from the lwbgt C kernel"
+repository = "https://github.com/zyf0717/lwbgt"
+readme = "rust/README.md"
+license-file = "NOTICE"
+keywords = ["wbgt", "liljegren", "heat-stress", "meteorology"]
+categories = ["science", "api-bindings"]
+build = "rust/build.rs"
+links = "lwbgt"
+# Keep Git-ignored build trees (including SwiftPM caches) out of Cargo's scan.
+exclude = [
+    "/*",
+    "!/rust",
+    "!/include",
+    "!/src",
+    "!/LICENSE",
+    "!/NOTICE",
+    "!/CITATION.cff",
+]
+
+[lib]
+path = "rust/lib.rs"
+
+[[test]]
+name = "api"
+path = "rust/tests.rs"
+
+[build-dependencies]
+cc = "1.2"
