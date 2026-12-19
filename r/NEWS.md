@@ -5,6 +5,8 @@
   is unchanged.
 - Report v2 UTC midpoints outside 1950 through 2099 as invalid input
   (status 2) instead of solver failure (status -1).
+- Synchronize the shared C sources with the release that adds Rust bindings
+  and prevents integer overflow for extreme GMT offsets in v1.
 
 # lwbgt 1.5.0
 
