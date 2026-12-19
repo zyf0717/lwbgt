@@ -61,9 +61,15 @@ def main():
     npm = published_run(
         repository, "npm-release.yml", "Publish the tested archive through npm OIDC", tag, target["sha"]
     )
+    runs = {"PyPI": pypi, "npm": npm}
+    # The first crate (v1.6.0) was published manually. Older tags have no crate.
+    if tuple(map(int, tag[1:].split("."))) > (1, 6, 0):
+        runs["crates.io"] = published_run(
+            repository, "crates-io-release.yml", "Publish and verify on crates.io", tag, target["sha"]
+        )
 
     lines = [f"## Registry publications for {tag}", ""]
-    for name, run in (("PyPI", pypi), ("npm", npm)):
+    for name, run in runs.items():
         status = f"[Succeeded]({run['html_url']})" if run else "Waiting for a successful publish job"
         lines.append(f"- {name} — {status}")
     summary = "\n".join(lines) + "\n"
@@ -71,7 +77,7 @@ def main():
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as stream:
         stream.write(summary)
 
-    if pypi and npm:
+    if all(runs.values()):
         with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
             stream.write(f"tag={tag}\ntag-object={tag_object['sha']}\npypi-run={pypi['id']}\n")
 
